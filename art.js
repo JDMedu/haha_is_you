@@ -1,120 +1,169 @@
-// art.js — 손그림 느낌의 그림. 모든 그림은 가로세로 1인 칸 안에 그린다(호출하는 쪽에서 칸 크기만큼 확대).
+// art.js — 연필로 그리고 색연필로 칠한 듯한 손그림. 모든 그림은 가로세로 1인 칸 안에 그린다.
+// 선은 일부러 삐뚤게 두 번 긋고, 색은 선과 살짝 어긋나게 칠한다. 씨앗값이 바뀔 때마다 선이 새로 떨린다.
 // o = { t: 흐른 시간(초), blink: 눈 깜빡임, look: 바라보는 방향(-1·0·1) }
-const INK = '#5b4636';
-const BLUSH = '#ffb0b0';
+const INK = '#4f3d33';
+const BLUSH = '#ff9d9d';
+const SHAKE = 0.02;          // 선이 떨리는 정도
 
-function oval(ctx, x, y, rx, ry, fill, stroke = true) {
-  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) ctx.stroke();
+let penSeed = 1;
+function setPen(n) { penSeed = (Math.imul(n | 0, 2654435761) >>> 0) || 1; }
+function rnd() {             // -0.5 ~ 0.5, 씨앗이 같으면 같은 값이 나온다
+  penSeed ^= penSeed << 13; penSeed >>>= 0; penSeed ^= penSeed >>> 17; penSeed ^= penSeed << 5; penSeed >>>= 0;
+  return penSeed / 4294967296 - 0.5;
 }
-function box(ctx, x, y, w, h, r, fill, stroke = true) {
+
+// 점들을 조금씩 흔든 뒤 부드러운 곡선으로 잇는다.
+function trace(ctx, pts, amp, closed, ox = 0, oy = 0) {
+  const q = pts.map(([x, y]) => [x + ox + rnd() * amp * 2, y + oy + rnd() * amp * 2]);
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) ctx.stroke();
-}
-function eyes(ctx, x, y, gap, blink, r = 0.03) {
-  for (const s of [-1, 1]) {
-    if (blink) { ctx.beginPath(); ctx.moveTo(x + s * gap - r, y); ctx.lineTo(x + s * gap + r, y); ctx.stroke(); }
-    else oval(ctx, x + s * gap, y, r, r * 1.15, INK, false);
+  if (closed) {
+    const start = mid(q[q.length - 1], q[0]); ctx.moveTo(start[0], start[1]);
+    q.forEach((p, i) => { const m = mid(p, q[(i + 1) % q.length]); ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]); });
+    ctx.closePath();
+  } else {
+    ctx.moveTo(q[0][0], q[0][1]);
+    for (let i = 1; i < q.length - 1; i++) { const m = mid(q[i], q[i + 1]); ctx.quadraticCurveTo(q[i][0], q[i][1], m[0], m[1]); }
+    ctx.lineTo(q[q.length - 1][0], q[q.length - 1][1]);
   }
 }
-function cheeks(ctx, x, y, gap) { for (const s of [-1, 1]) oval(ctx, x + s * gap, y, 0.05, 0.03, BLUSH, false); }
-function smile(ctx, x, y, w = 0.035) { ctx.beginPath(); ctx.arc(x, y, w, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+// 손그림 도형: 색은 어긋나게 한 번, 선은 떨리게 두 번.
+function sketch(ctx, pts, fill, stroke = true, closed = true) {
+  if (fill) { ctx.fillStyle = fill; trace(ctx, pts, SHAKE * 0.6, true, rnd() * 0.03, rnd() * 0.03); ctx.fill(); }
+  if (stroke) for (let i = 0; i < 2; i++) { trace(ctx, pts, SHAKE, closed); ctx.stroke(); }
+}
+function ovalPts(x, y, rx, ry, n = 9) { return Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * 6.283) * rx * 1.06, y + Math.sin((i / n) * 6.283) * ry * 1.06]); }
+function boxPts(x, y, w, h, r) {
+  return [[x + r, y], [x + w / 2, y], [x + w - r, y], [x + w, y + r], [x + w, y + h / 2], [x + w, y + h - r],
+    [x + w - r, y + h], [x + w / 2, y + h], [x + r, y + h], [x, y + h - r], [x, y + h / 2], [x, y + r]];
+}
+const oval = (ctx, x, y, rx, ry, fill, stroke = true) => sketch(ctx, ovalPts(x, y, rx, ry), fill, stroke);
+const box = (ctx, x, y, w, h, r, fill, stroke = true) => sketch(ctx, boxPts(x, y, w, h, r), fill, stroke);
+const line = (ctx, pts) => sketch(ctx, pts, null, true, false);
+
+function dot(ctx, x, y, r, color = INK) { ctx.beginPath(); ctx.ellipse(x + rnd() * 0.008, y + rnd() * 0.008, r, r * 1.2, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); }
+function eyes(ctx, x, y, gap, blink, r = 0.032) {
+  for (const s of [-1, 1]) { if (blink) line(ctx, [[x + s * gap - r, y], [x + s * gap, y + 0.008], [x + s * gap + r, y]]); else dot(ctx, x + s * gap, y, r); }
+}
+// 볼 터치: 색연필로 쓱쓱 그은 빗금
+function cheeks(ctx, x, y, gap) {
+  ctx.save(); ctx.strokeStyle = BLUSH; ctx.lineWidth = 0.022;
+  for (const s of [-1, 1]) for (let i = -1; i <= 1; i++) {
+    const cx = x + s * gap + i * 0.03; ctx.beginPath(); ctx.moveTo(cx - 0.012 + rnd() * 0.01, y + 0.028); ctx.lineTo(cx + 0.016 + rnd() * 0.01, y - 0.028); ctx.stroke();
+  }
+  ctx.restore();
+}
+function smile(ctx, x, y, w = 0.04) { line(ctx, [[x - w, y], [x - w / 2, y + w * 0.7], [x, y + w * 0.1], [x + w / 2, y + w * 0.7], [x + w, y]]); }
+// 색연필 빗금(칠한 자국)
+function hatch(ctx, x, y, w, h, color, n = 4) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 0.03;
+  for (let i = 0; i < n; i++) { const px = x + (w * (i + 0.5)) / n + rnd() * 0.04; ctx.beginPath(); ctx.moveTo(px - h * 0.25, y + h + rnd() * 0.03); ctx.lineTo(px + h * 0.25, y + rnd() * 0.03); ctx.stroke(); }
+  ctx.restore();
+}
 
 const ART = {
   // 주인공: 머리에 붓털이 난 떡 같은 아이
   글이(ctx, o) {
     const lx = (o.look || 0) * 0.035;
-    oval(ctx, 0.38, 0.86, 0.07, 0.04, '#fff3dc'); oval(ctx, 0.62, 0.86, 0.07, 0.04, '#fff3dc');
-    oval(ctx, 0.5, 0.6, 0.31, 0.27, '#fff7e6');
-    ctx.beginPath(); ctx.moveTo(0.5, 0.12); ctx.quadraticCurveTo(0.62, 0.28, 0.5, 0.35); ctx.quadraticCurveTo(0.38, 0.28, 0.5, 0.12);
-    ctx.fillStyle = INK; ctx.fill(); ctx.stroke();
-    eyes(ctx, 0.5 + lx, 0.58, 0.1, o.blink);
-    cheeks(ctx, 0.5 + lx, 0.66, 0.19);
-    smile(ctx, 0.5 + lx, 0.62);
+    oval(ctx, 0.37, 0.87, 0.07, 0.04, '#fff1d6'); oval(ctx, 0.63, 0.87, 0.07, 0.04, '#fff1d6');
+    sketch(ctx, [[0.5, 0.33], [0.72, 0.38], [0.82, 0.58], [0.74, 0.8], [0.5, 0.87], [0.26, 0.8], [0.18, 0.58], [0.28, 0.38]], '#fff6e2');
+    sketch(ctx, [[0.5, 0.1], [0.58, 0.22], [0.56, 0.34], [0.5, 0.37], [0.44, 0.34], [0.42, 0.22]], INK);
+    eyes(ctx, 0.5 + lx, 0.58, 0.105, o.blink);
+    cheeks(ctx, 0.5 + lx, 0.67, 0.2);
+    smile(ctx, 0.5 + lx, 0.63, 0.035);
   },
   벽(ctx) {
-    box(ctx, 0.04, 0.04, 0.92, 0.92, 0.14, '#f6cdbd');
-    ctx.save(); ctx.strokeStyle = '#e2a48f'; ctx.lineWidth = 0.035; ctx.beginPath();
-    ctx.moveTo(0.1, 0.35); ctx.lineTo(0.9, 0.35); ctx.moveTo(0.1, 0.66); ctx.lineTo(0.9, 0.66);
-    ctx.moveTo(0.5, 0.1); ctx.lineTo(0.5, 0.35); ctx.moveTo(0.3, 0.35); ctx.lineTo(0.3, 0.66);
-    ctx.moveTo(0.7, 0.35); ctx.lineTo(0.7, 0.66); ctx.moveTo(0.5, 0.66); ctx.lineTo(0.5, 0.9);
-    ctx.stroke(); ctx.restore();
+    box(ctx, 0.05, 0.05, 0.9, 0.9, 0.12, '#f7c9b6');
+    ctx.save(); ctx.strokeStyle = '#d99a84'; ctx.lineWidth = 0.028;
+    line(ctx, [[0.1, 0.36], [0.5, 0.35], [0.9, 0.36]]); line(ctx, [[0.1, 0.66], [0.5, 0.67], [0.9, 0.66]]);
+    line(ctx, [[0.5, 0.1], [0.5, 0.35]]); line(ctx, [[0.3, 0.37], [0.3, 0.65]]); line(ctx, [[0.7, 0.37], [0.7, 0.65]]); line(ctx, [[0.5, 0.68], [0.5, 0.9]]);
+    ctx.restore();
   },
-  돌(ctx, o) {
-    ctx.beginPath(); ctx.moveTo(0.18, 0.7); ctx.quadraticCurveTo(0.12, 0.42, 0.36, 0.32);
-    ctx.quadraticCurveTo(0.6, 0.2, 0.78, 0.42); ctx.quadraticCurveTo(0.92, 0.62, 0.8, 0.8);
-    ctx.quadraticCurveTo(0.5, 0.92, 0.18, 0.7); ctx.fillStyle = '#d5d9dd'; ctx.fill(); ctx.stroke();
-    oval(ctx, 0.4, 0.42, 0.07, 0.035, '#eef1f3', false);
-    eyes(ctx, 0.5, 0.62, 0.11, true, 0.035);
-    cheeks(ctx, 0.5, 0.69, 0.2);
+  돌(ctx) {
+    sketch(ctx, [[0.2, 0.74], [0.14, 0.5], [0.34, 0.32], [0.6, 0.26], [0.8, 0.42], [0.88, 0.66], [0.72, 0.84], [0.42, 0.86]], '#d3d7da');
+    hatch(ctx, 0.3, 0.34, 0.2, 0.1, '#eef0f2', 3);
+    eyes(ctx, 0.5, 0.62, 0.11, true, 0.04);
+    cheeks(ctx, 0.5, 0.7, 0.2);
   },
   깃발(ctx, o) {
-    const wave = Math.sin(o.t * 4) * 0.03;
-    oval(ctx, 0.32, 0.88, 0.12, 0.045, '#e9dcc3');
-    ctx.save(); ctx.lineWidth = 0.07; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0.32, 0.86); ctx.lineTo(0.32, 0.14); ctx.stroke(); ctx.restore();
-    ctx.beginPath(); ctx.moveTo(0.34, 0.16); ctx.quadraticCurveTo(0.6, 0.1 + wave, 0.86, 0.22 - wave);
-    ctx.quadraticCurveTo(0.74, 0.34, 0.86, 0.5 + wave); ctx.quadraticCurveTo(0.6, 0.42 - wave, 0.34, 0.52); ctx.closePath();
-    ctx.fillStyle = '#ff9fb5'; ctx.fill(); ctx.stroke();
-    oval(ctx, 0.56, 0.32, 0.055, 0.055, '#fff3a8', false);
+    const w = Math.sin(o.t * 4) * 0.03;
+    oval(ctx, 0.32, 0.89, 0.12, 0.04, '#eadcc0');
+    ctx.save(); ctx.lineWidth = 0.05; line(ctx, [[0.32, 0.87], [0.31, 0.5], [0.32, 0.13]]); ctx.restore();
+    sketch(ctx, [[0.34, 0.17], [0.6, 0.12 + w], [0.86, 0.22 - w], [0.76, 0.34], [0.86, 0.5 + w], [0.6, 0.44 - w], [0.34, 0.52]], '#ff9fb5');
+    dot(ctx, 0.57, 0.32, 0.05, '#fff3a8');
   },
   물(ctx, o) {
-    ctx.save(); ctx.strokeStyle = '#7fc6e8'; box(ctx, 0.02, 0.02, 0.96, 0.96, 0.12, '#b4e3f7');
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.04; ctx.lineCap = 'round';
+    ctx.save(); ctx.strokeStyle = '#6fb8dd'; box(ctx, 0.03, 0.03, 0.94, 0.94, 0.1, '#b9e4f6');
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.035;
     for (const [y, ph] of [[0.34, 0], [0.66, 1.6]]) {
       const s = Math.sin(o.t * 2 + ph) * 0.06;
-      ctx.beginPath(); ctx.moveTo(0.2 + s, y); ctx.quadraticCurveTo(0.33 + s, y - 0.07, 0.46 + s, y); ctx.quadraticCurveTo(0.6 + s, y + 0.07, 0.74 + s, y); ctx.stroke();
+      line(ctx, [[0.2 + s, y], [0.33 + s, y - 0.06], [0.47 + s, y], [0.6 + s, y + 0.06], [0.75 + s, y]]);
     }
     ctx.restore();
   },
   해골(ctx, o) {
-    box(ctx, 0.36, 0.62, 0.28, 0.2, 0.07, '#fbfaf3');
-    oval(ctx, 0.5, 0.48, 0.3, 0.26, '#fbfaf3');
-    for (const s of [-1, 1]) { oval(ctx, 0.5 + s * 0.12, 0.5, 0.065, o.blink ? 0.012 : 0.075, INK, false); if (!o.blink) oval(ctx, 0.5 + s * 0.12 - 0.02, 0.47, 0.018, 0.018, '#fff', false); }
-    ctx.beginPath(); ctx.moveTo(0.45, 0.7); ctx.lineTo(0.45, 0.8); ctx.moveTo(0.55, 0.7); ctx.lineTo(0.55, 0.8); ctx.stroke();
-    cheeks(ctx, 0.5, 0.6, 0.2);
+    box(ctx, 0.36, 0.62, 0.28, 0.2, 0.06, '#fbfaf2');
+    sketch(ctx, ovalPts(0.5, 0.47, 0.3, 0.26), '#fbfaf2');
+    for (const s of [-1, 1]) {
+      if (o.blink) line(ctx, [[0.5 + s * 0.12 - 0.06, 0.5], [0.5 + s * 0.12 + 0.06, 0.5]]);
+      else { sketch(ctx, ovalPts(0.5 + s * 0.12, 0.5, 0.06, 0.07, 7), INK, false); dot(ctx, 0.5 + s * 0.12 - 0.02, 0.47, 0.016, '#fff'); }
+    }
+    line(ctx, [[0.45, 0.7], [0.45, 0.8]]); line(ctx, [[0.55, 0.7], [0.55, 0.8]]);
+    cheeks(ctx, 0.5, 0.61, 0.21);
   },
   용암(ctx, o) {
-    ctx.save(); ctx.strokeStyle = '#f08a4b'; box(ctx, 0.02, 0.02, 0.96, 0.96, 0.12, '#ffbd8a');
-    for (const [x, y, ph] of [[0.3, 0.36, 0], [0.68, 0.6, 2], [0.4, 0.74, 4]]) {
+    ctx.save(); ctx.strokeStyle = '#e97c3f'; box(ctx, 0.03, 0.03, 0.94, 0.94, 0.1, '#ffbf8c');
+    for (const [x, y, ph] of [[0.3, 0.36, 0], [0.68, 0.58, 2], [0.4, 0.74, 4]]) {
       const r = 0.07 + 0.04 * Math.abs(Math.sin(o.t * 2 + ph));
-      oval(ctx, x, y, r, r, '#ff7d5c', false); oval(ctx, x - r * 0.3, y - r * 0.3, r * 0.3, r * 0.3, '#ffd9a8', false);
+      sketch(ctx, ovalPts(x, y, r, r, 7), '#ff7d5c');
     }
     ctx.restore();
   },
   얼음(ctx) {
-    ctx.save(); ctx.strokeStyle = '#86bfe2'; box(ctx, 0.08, 0.08, 0.84, 0.84, 0.16, '#e2f5ff');
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0.24, 0.42); ctx.lineTo(0.42, 0.24); ctx.moveTo(0.26, 0.62); ctx.lineTo(0.34, 0.54); ctx.stroke();
+    ctx.save(); ctx.strokeStyle = '#78b4da'; box(ctx, 0.08, 0.08, 0.84, 0.84, 0.14, '#e0f4ff');
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.05;
+    line(ctx, [[0.24, 0.42], [0.42, 0.24]]); line(ctx, [[0.26, 0.62], [0.34, 0.54]]);
     ctx.restore();
   },
   꽃(ctx, o) {
-    const sway = Math.sin(o.t * 2) * 0.02;
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - Math.PI / 2 + sway; oval(ctx, 0.5 + Math.cos(a) * 0.2, 0.52 + Math.sin(a) * 0.2, 0.14, 0.14, '#ffc4d6'); }
-    oval(ctx, 0.5, 0.52, 0.14, 0.14, '#ffe58f');
-    eyes(ctx, 0.5, 0.51, 0.05, o.blink, 0.02); smile(ctx, 0.5, 0.54, 0.025);
+    const sway = Math.sin(o.t * 2) * 0.03;
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283 - 1.571 + sway; sketch(ctx, ovalPts(0.5 + Math.cos(a) * 0.2, 0.52 + Math.sin(a) * 0.2, 0.13, 0.13, 7), '#ffc4d6'); }
+    sketch(ctx, ovalPts(0.5, 0.52, 0.14, 0.14, 8), '#ffe58f');
+    eyes(ctx, 0.5, 0.51, 0.05, o.blink, 0.02); smile(ctx, 0.5, 0.54, 0.022);
   },
 };
 
-// 낱말 블록의 바탕(글자는 호출하는 쪽에서 따로 쓴다).
+// 낱말 블록의 바탕(글자는 호출하는 쪽에서 따로 쓴다). 종이쪽지에 색연필로 칠한 모습.
 // 성분은 색과 함께 테두리 모양으로도 구분한다: 주어 실선 · 목적어 점선 · 서술어 밑줄.
-const WORD_COLOR = { S: '#8fc0ff', O: '#93dcae', V: '#ffa093', A: '#ffc56e', N: '#c9b3ff' };
+const WORD_COLOR = { S: '#8cbcff', O: '#8fd9a9', V: '#ff9a8c', A: '#ffc060', N: '#c5adff' };
+const WORD_SHADE = { S: '#6a9fe8', O: '#69bf88', V: '#ee7565', A: '#eda233', N: '#a487ee' };
 function drawWordTile(ctx, e, active) {
-  const color = WORD_COLOR[e.role === 'P' ? e.cls : e.role];
-  if (active) box(ctx, 0.07, 0.1, 0.86, 0.86, 0.2, 'rgba(91,70,54,.22)', false);
+  const kind = e.role === 'P' ? e.cls : e.role;
   ctx.save();
-  if (e.role === 'O') ctx.setLineDash([0.11, 0.08]);
-  box(ctx, 0.07, active ? 0.04 : 0.07, 0.86, 0.86, 0.2, active ? color : '#fffaf0');
+  if (e.role === 'O') ctx.setLineDash([0.1, 0.07]);
+  box(ctx, 0.07, 0.07, 0.86, 0.86, 0.16, active ? WORD_COLOR[kind] : '#fffdf6');
   ctx.restore();
-  if (!active) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 0.035; box(ctx, 0.13, 0.13, 0.74, 0.74, 0.15, null); ctx.restore(); }
-  if (e.role === 'P') { ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 0.045; ctx.beginPath(); ctx.moveTo(0.26, active ? 0.8 : 0.82); ctx.lineTo(0.74, active ? 0.8 : 0.82); ctx.stroke(); ctx.restore(); }
+  if (active) { ctx.save(); ctx.globalAlpha = 0.45; hatch(ctx, 0.24, 0.2, 0.52, 0.6, WORD_SHADE[kind], 4); ctx.restore(); }
+  else { ctx.save(); ctx.strokeStyle = WORD_COLOR[kind]; ctx.lineWidth = 0.04; trace(ctx, boxPts(0.14, 0.14, 0.72, 0.72, 0.12), SHAKE, true); ctx.stroke(); ctx.restore(); }
+  if (e.role === 'P') { ctx.save(); ctx.lineWidth = 0.04; line(ctx, [[0.26, 0.83], [0.5, 0.84], [0.74, 0.83]]); ctx.restore(); }
 }
 
-// 반짝이(문장 성립)와 연기(사라짐)
+// 반짝이(문장 성립)
 function drawSpark(ctx, x, y, r, color) {
   ctx.beginPath();
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, d = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
   ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+// 연필 눈금이 그려진 종이 바탕을 한 번 그려 둔다.
+function makePaper(w, h, tile, dpr) {
+  const c = document.createElement('canvas'); c.width = w * tile * dpr; c.height = h * tile * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  g.fillStyle = '#fffaee'; g.fillRect(0, 0, w * tile, h * tile);
+  setPen(w * 131 + h);
+  for (let i = 0; i < w * h * 14; i++) { g.fillStyle = `rgba(120,90,60,${0.03 + (rnd() + 0.5) * 0.05})`; g.fillRect((rnd() + 0.5) * w * tile, (rnd() + 0.5) * h * tile, 1.2, 1.2); }
+  g.strokeStyle = 'rgba(150,120,90,.22)'; g.lineWidth = 1; g.scale(tile, tile); g.lineWidth = 1 / tile;
+  for (let x = 1; x < w; x++) { trace(g, Array.from({ length: h + 1 }, (_, y) => [x, y]), 0.015, false); g.stroke(); }
+  for (let y = 1; y < h; y++) { trace(g, Array.from({ length: w + 1 }, (_, x) => [x, y]), 0.015, false); g.stroke(); }
+  return c;
 }

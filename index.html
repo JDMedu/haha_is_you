@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffe9c9">
 <title>말이 되는 나라</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="preload" href="fonts/Gaegu-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  :root { --ink: #5b4636; --paper: #fff8ea; --font: "Jua", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  /* 손글씨 글꼴 '개구'(SIL 오픈 폰트 라이선스, fonts/Gaegu-OFL.txt). 자주 쓰는 한글 2,350자만 담았다. */
+  @font-face { font-family: "Gaegu"; src: url("fonts/Gaegu-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --ink: #5b4636; --paper: #fff8ea; --font: "Gaegu", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
     display: flex; flex-direction: column; height: 100dvh;
-    color: var(--ink); font-family: var(--font);
+    color: var(--ink); font-family: var(--font); font-weight: 700; font-size: 1.15rem;
     background: #ffe9c9 radial-gradient(#fff3dd 18%, transparent 19%) 0 0 / 28px 28px;
     overscroll-behavior: none; word-break: keep-all; -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -22,12 +22,12 @@
   }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 8px; gap: 8px; }
   [hidden] { display: none !important; }
-  h1, h2, p { margin: 0; font-weight: 400; }
-  h1 { font-size: 2.1rem; text-align: center; }
-  h2 { font-size: 1.2rem; flex: 1; text-align: center; }
+  h1, h2, p { margin: 0; font-weight: 700; }
+  h1 { font-size: 2.6rem; text-align: center; }
+  h2 { font-size: 1.5rem; flex: 1; text-align: center; }
   button {
-    font: inherit; color: var(--ink); background: #fff;
-    border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink);
+    font: inherit; font-size: 1.3rem; color: var(--ink); background: #fff;
+    border: 3px solid var(--ink); border-radius: 18px 26px 16px 28px / 26px 16px 28px 18px; box-shadow: 2px 4px 0 var(--ink);
     min-height: 48px; padding: 0 14px; white-space: nowrap; touch-action: manipulation;
   }
   button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
@@ -36,28 +36,28 @@
 
   #map { align-items: center; overflow: auto; }
   #hero { width: 132px; height: 132px; margin-top: 4vh; }
-  #map .sub { font-size: 1.05rem; background: #fff; border: 3px solid var(--ink); border-radius: 99px; padding: 4px 16px; }
+  #map .sub { font-size: 1.25rem; background: #fff; border: 3px solid var(--ink); border-radius: 20px 28px 18px 26px / 26px 18px 28px 20px; padding: 2px 18px; }
   #list { list-style: none; padding: 0; margin: 10px 0; width: 100%; max-width: 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
-  #list button { width: 100%; text-align: left; font-size: 1.02rem; background: #fff; }
+  #list button { width: 100%; text-align: left; font-size: 1.2rem; background: #fff; }
   #list button.done { background: #d9f5d0; }
   #list button.now { background: #fff1a8; }
 
   header { display: flex; align-items: center; gap: 8px; }
   header span { width: 84px; }
-  #tip { text-align: center; font-size: 1rem; min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
+  #tip { text-align: center; font-size: 1.2rem; line-height: 1.15; min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
   #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  canvas#cv { border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); background: var(--paper); }
-  #status { text-align: center; font-size: .92rem; min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
-  #status.warn { color: #d6453d; font-size: 1.05rem; }
+  canvas#cv { border: 3px solid var(--ink); border-radius: 22px 14px 20px 12px / 12px 20px 14px 22px; box-shadow: 3px 5px 0 var(--ink); background: var(--paper); }
+  #status { text-align: center; font-size: 1.1rem; line-height: 1.15; min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
+  #status.warn { color: #d6453d; font-size: 1.25rem; }
   footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
   #btns { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-  #undo { min-height: 68px; padding: 0 20px; font-size: 1.15rem; background: #fff1a8; }
+  #undo { min-height: 68px; padding: 0 20px; font-size: 1.4rem; background: #fff1a8; }
   #restart { background: #ffd9e0; }
 
   /* 조이스틱처럼 쓰는 십자 패드: 손가락을 떼지 않고 방향을 바꿀 수 있다. */
   #pad {
     position: relative; width: 168px; height: 168px; flex: none; touch-action: none;
-    border: 3px solid var(--ink); border-radius: 50%; background: #fff; box-shadow: 0 5px 0 var(--ink);
+    border: 3px solid var(--ink); border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; background: #fff; box-shadow: 3px 5px 0 var(--ink);
   }
   #pad button {
     position: absolute; width: 56px; height: 56px; min-height: 0; padding: 0; font-size: 1.3rem;
@@ -66,12 +66,12 @@
   #pad button.on { background: #bfe3ff; }
   #pad [data-d="0,-1"] { left: 53px; top: 2px; }   #pad [data-d="0,1"] { left: 53px; bottom: 2px; }
   #pad [data-d="-1,0"] { left: 2px; top: 53px; }   #pad [data-d="1,0"] { right: 2px; top: 53px; }
-  #pad::after { content: ""; position: absolute; inset: 62px; border-radius: 50%; background: #ffe9c9; border: 3px solid var(--ink); }
+  #pad::after { content: ""; position: absolute; inset: 62px; border-radius: 50%; background: #ffe9c9; border: 3px solid var(--ink); border-radius: 52% 48% 47% 53% / 48% 52% 50% 50%; }
 
-  dialog { border: 3px solid var(--ink); border-radius: 22px; background: var(--paper); color: var(--ink); font-family: var(--font); max-width: min(92vw, 420px); padding: 20px; box-shadow: 0 6px 0 var(--ink); }
+  dialog { border: 3px solid var(--ink); border-radius: 26px 16px 24px 14px / 14px 24px 16px 26px; font-weight: 700; background: var(--paper); color: var(--ink); font-family: var(--font); max-width: min(92vw, 420px); padding: 20px; box-shadow: 0 6px 0 var(--ink); }
   dialog::backdrop { background: rgba(91, 70, 54, .45); }
-  dialog h2 { margin-bottom: 10px; font-size: 1.6rem; }
-  dialog p { line-height: 1.65; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-user-select: text; user-select: text; }
+  dialog h2 { margin-bottom: 10px; font-size: 2rem; }
+  dialog p { line-height: 1.4; font-size: 1.3rem; -webkit-user-select: text; user-select: text; }
   dialog form { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
   dialog button[value="next"] { background: #fff1a8; }
 </style>
@@ -125,7 +125,7 @@
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const FLOOR = new Set(['물', '용암']);            // 바닥처럼 깔리는 것(그림자·통통 튀기 없음)
-const CANVAS_FONT = '"Jua","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const CANVAS_FONT = '"Gaegu","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 // 저장: 저장소를 못 쓰는 브라우저에서도 게임은 계속되어야 한다.
 const store = {
@@ -134,7 +134,7 @@ const store = {
 };
 
 let levelNo = 0, S = null, history = [], tile = 40, dpr = 1;
-let shown = new Map(), active = new Set(), sparks = [], look = 0;
+let shown = new Map(), active = new Set(), sparks = [], look = 0, paper = null;
 
 // ── 지도 ──
 function showMap() {
@@ -172,6 +172,7 @@ function resize() {
   tile = Math.max(16, Math.floor(Math.min((box.width - 6) / S.w, (box.height - 12) / S.h)));
   cv.style.width = tile * S.w + 6 + 'px'; cv.style.height = tile * S.h + 6 + 'px';   // 6 = 테두리
   cv.width = tile * S.w * dpr; cv.height = tile * S.h * dpr;
+  paper = makePaper(S.w, S.h, tile, dpr);
 }
 
 function burst(x, y, kind, n = 6) {
@@ -220,7 +221,7 @@ const jitter = (id, tick) => { const v = Math.sin(id * 12.9898 + tick * 78.233) 
 
 function drawArt(c, name, size, o) {
   c.save(); c.scale(size, size);
-  c.lineWidth = 0.05; c.strokeStyle = INK; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.lineWidth = 0.028; c.strokeStyle = INK; c.lineJoin = 'round'; c.lineCap = 'round';
   (ART[name] || ART.돌)(c, o);
   c.restore();
 }
@@ -230,11 +231,10 @@ function frame(ms) {
   requestAnimationFrame(frame);
   const t = ms / 1000, dt = Math.min(0.05, t - lastTime); lastTime = t;
   if (!S || $('play').hidden) { if (!$('map').hidden) drawHero(t); return; }
-  const R = parse(S), tick = Math.floor(t * 3.5);
+  const R = parse(S), tick = Math.floor(t * 3);          // 1초에 세 번 선이 새로 떨린다
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (paper) ctx.drawImage(paper, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, tile * S.w, tile * S.h);
-  ctx.fillStyle = '#fdeccf';
-  for (let x = 0; x < S.w; x++) for (let y = 0; y < S.h; y++) if ((x + y) % 2) ctx.fillRect(x * tile, y * tile, tile, tile);
 
   const rank = (e) => (FLOOR.has(e.n) ? 0 : e.k === 't' ? 2 : R.props[e.n]?.has('you') ? 3 : 1);
   const order = [...S.ents].sort((a, b) => rank(a) - rank(b) || a.y - b.y);
@@ -252,20 +252,21 @@ function frame(ms) {
 
     if (!floor) { ctx.fillStyle = 'rgba(91,70,54,.14)'; ctx.beginPath(); ctx.ellipse(p.x * tile + tile / 2, p.y * tile + tile * 0.93, tile * (0.3 - hop * 0.4), tile * 0.06, 0, 0, 7); ctx.fill(); }
     ctx.save(); ctx.translate(px + tile / 2, py + tile / 2);
-    if (!floor) ctx.rotate(jitter(e.id, tick) * 0.05);          // 손그림처럼 살짝 흔들림
+    ctx.rotate(jitter(e.id, 0) * (floor ? 0.03 : 0.09));      // 칸마다 조금씩 삐뚤게 놓인다
+    setPen(e.id * 97 + tick);
     ctx.translate(-tile / 2, -tile / 2);
     if (e.k === 'o') {
       drawArt(ctx, e.n, tile, { t: t + e.id, blink: (ms + e.id * 733) % 3400 < 150, look: you ? look : 0 });
     } else {
       const on = R.active.has(e.id);
-      ctx.save(); ctx.scale(tile, tile); ctx.lineWidth = 0.05; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
+      ctx.save(); ctx.scale(tile, tile); ctx.lineWidth = 0.028; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       drawWordTile(ctx, e, on); ctx.restore();
       const txt = e.text, half = Math.ceil(txt.length / 2);
       const lines = txt.length > 3 ? [txt.slice(0, half), txt.slice(half)] : [txt];
-      const size = Math.floor(tile * (txt.length <= 2 ? 0.42 : txt.length === 3 ? 0.31 : 0.33));
-      ctx.font = `${size}px ${CANVAS_FONT}`; ctx.fillStyle = INK;
-      const cy = tile * (on ? 0.47 : 0.5) - (e.role === 'P' ? tile * 0.04 : 0);
-      lines.forEach((line, i) => ctx.fillText(line, tile / 2, cy + (i - (lines.length - 1) / 2) * size * 1.05));
+      const size = Math.floor(tile * (txt.length <= 2 ? 0.5 : txt.length === 3 ? 0.36 : 0.37));
+      ctx.font = `700 ${size}px ${CANVAS_FONT}`; ctx.fillStyle = INK;
+      const cy = tile * 0.5 - (e.role === 'P' ? tile * 0.04 : 0);
+      lines.forEach((line, i) => ctx.fillText(line, tile / 2, cy + (i - (lines.length - 1) / 2) * size * 0.92));
     }
     ctx.restore();
   }
@@ -284,6 +285,7 @@ function drawHero(t) {
   const c = $('hero').getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 264, 264);
   c.translate(12, 12 - Math.abs(Math.sin(t * 2.5)) * 10);
+  setPen(Math.floor(t * 3));
   drawArt(c, '글이', 240, { t, blink: (t * 1000) % 3400 < 150, look: 0 });
 }
 
