@@ -172,7 +172,7 @@
 
 <script src="levels.js?v=4"></script>
 <script src="game.js?v=4"></script>
-<script src="art.js?v=5"></script>
+<script src="art.js?v=6"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -345,7 +345,7 @@ function frame(ms) {
     if (!floor) { ctx.fillStyle = 'rgba(91,70,54,.14)'; ctx.beginPath(); ctx.ellipse(p.x * tile + tile / 2, p.y * tile + tile * 0.93, tile * (0.3 - hop * 0.4), tile * 0.06, 0, 0, 7); ctx.fill(); }
     ctx.save(); ctx.translate(px + tile / 2, py + tile / 2);
     ctx.rotate(jitter(e.id, 0) * (floor ? 0.03 : 0.09));      // 칸마다 조금씩 삐뚤게 놓인다
-    if (e.k === 'o' && !floor && !SHEETS[e.n]) {              // 손그림 사물은 그림이 바뀔 때마다 살짝 눌렸다 늘어났다 하며 꿈틀거린다
+    if (e.k === 'o' && !floor) {                              // 사물은 그림이 바뀔 때마다 살짝 눌렸다 늘어났다 하며 꿈틀거린다
       const q = jitter(e.id + 7, tick) * 0.08;
       ctx.rotate(jitter(e.id + 3, tick) * 0.05 + (you ? look * Math.sin(Math.min(1, left) * Math.PI) * 0.2 : 0));
       ctx.scale(1 + q, 1 - q);
