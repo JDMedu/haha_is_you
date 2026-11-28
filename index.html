@@ -188,9 +188,9 @@
   </form>
 </dialog>
 
-<script src="levels.js?v=8"></script>
-<script src="game.js?v=7"></script>
-<script src="art.js?v=9"></script>
+<script src="levels.js?v=9"></script>
+<script src="game.js?v=8"></script>
+<script src="art.js?v=10"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -371,7 +371,8 @@ function frame(ms) {
     if (left < 0.01) { p.x = e.x; p.y = e.y; }
     shown.set(e.id, p);
     const floor = FLOOR.has(e.n), you = e.k === 'o' && R.props[e.n]?.has('you');
-    const hop = floor ? 0 : Math.sin(Math.min(1, left) * Math.PI) * 0.16 + (you ? Math.abs(Math.sin(t * 3 + e.id)) * 0.035 : 0);
+    const hop = floor ? 0 : Math.sin(Math.min(1, left) * Math.PI) * 0.16 + (you ? Math.abs(Math.sin(t * 3 + e.id)) * 0.035 : 0)
+      + (e.k === 'o' && R.props[e.n]?.has('float') ? 0.2 + Math.sin(t * 2 + e.id) * 0.03 : 0);   // 뜬 것은 떠 보인다
     const px = p.x * tile, py = (p.y - hop) * tile;
 
     const flat = floor || SHEET_FULL.has(e.n);                // 칸을 가득 채우는 것에는 그림자가 없다

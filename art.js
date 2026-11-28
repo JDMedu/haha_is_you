@@ -178,7 +178,7 @@ const ART = {
 //   서술어 밑줄(끝맺는 말은 한 줄, 이어 주는 말 "-고/-면"은 끊긴 줄)
 const WORD_COLOR = { S: '#8cbcff', O: '#8fd9a9', V: '#ff9a8c', A: '#ffc060', N: '#c5adff', J: '#ffe27a', M: '#8fded2' };
 const WORD_SHADE = { S: '#6a9fe8', O: '#69bf88', V: '#ee7565', A: '#eda233', N: '#a487ee', J: '#e3bd35', M: '#5cbdae' };
-const wordKind = (e) => ({ S: 'S', N: 'S', O: 'O', J: 'J', ADV: 'M', DET: 'M' })[e.role] || e.cls;
+const wordKind = (e) => ({ S: 'S', N: 'S', O: 'O', J: 'J', ADV: 'M', DET: 'M', LOC: 'M' })[e.role] || e.cls;
 function drawWordTile(ctx, e, active) {
   const kind = wordKind(e), pred = ['P', 'C', 'IF'].includes(e.role);
   const m = e.role === 'J' ? 0.15 : 0.07, s = 1 - 2 * m;
