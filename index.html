@@ -179,7 +179,7 @@ const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const FLOOR = new Set(['물', '용암']);            // 바닥처럼 깔리는 것(그림자·통통 튀기 없음)
 const CANVAS_FONT = '"Gaegu","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const PASS = 4, ASK = 5;                          // 관문: 다섯 문제 가운데 네 개 이상
+const PASS = 3, ASK = 5;                          // 관문: 다섯 문제 가운데 세 개 이상
 
 // 판과 관문을 깨는 순서대로 한 줄로 세운다. 장마다 판들 다음에 관문 하나.
 const STAGES = CHAPTERS.flatMap((c, ci) => [
