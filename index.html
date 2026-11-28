@@ -17,6 +17,7 @@
   :root { --ink: #5b4636; --paper: #fff8ea; --font: "Gaegu", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   * { box-sizing: border-box; }
   html { height: 100%; overflow: hidden; }
+  * { touch-action: manipulation; }                            /* 아이폰: 두 번 톡톡 눌러도 화면이 커지지 않게 */
   body {
     position: fixed; inset: 0; margin: 0; overflow: hidden;      /* 화면이 끌려 움직이지 않게 고정 */
     display: flex; flex-direction: column;
@@ -548,6 +549,7 @@ for (const b of document.querySelectorAll('.home')) b.onclick = showHome;
 $('clear').addEventListener('close', () => { if ($('clear').returnValue === 'next') openStage(stageNo + 1); else showHome(); });
 
 const KEYS_MOVE = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+addEventListener('dblclick', (ev) => ev.preventDefault());   // 아이폰 사파리의 두 번 눌러 확대 막기
 addEventListener('keydown', (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('dialog[open]')) return;
   const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
