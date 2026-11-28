@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2118">
+<title>말이 되는 나라</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; height: 100dvh;
+    background: #2a2118; color: #f3ecd9;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    overscroll-behavior: none; word-break: keep-all; -webkit-user-select: none; user-select: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+  [hidden] { display: none !important; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 1.7rem; text-align: center; margin-top: 8vh; }
+  h2 { font-size: 1.05rem; flex: 1; text-align: center; }
+  button {
+    font: inherit; font-weight: 700; color: #2a2118; background: #e8d9b0;
+    border: 0; border-radius: 12px; min-height: 48px; padding: 0 12px; touch-action: manipulation; white-space: nowrap;
+  }
+  button:disabled { opacity: .35; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
+  #map .sub { text-align: center; opacity: .8; }
+  #list { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow: auto; }
+  #list button { width: 100%; text-align: left; }
+  #map label { display: flex; align-items: center; gap: 8px; min-height: 48px; justify-content: center; }
+  #map input { width: 22px; height: 22px; }
+  header { display: flex; align-items: center; gap: 8px; }
+  header span { width: 76px; }
+  #tip { text-align: center; font-size: .95rem; min-height: 2.6em; }
+  #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  canvas { border-radius: 10px; touch-action: none; }
+  #status { text-align: center; font-size: .85rem; min-height: 2.6em; opacity: .9; }
+  #status.warn { color: #ffb4a2; font-weight: 700; opacity: 1; }
+  footer { display: flex; align-items: flex-end; gap: 8px; }
+  #btns { flex: 1; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  #pad:not([hidden]) + #btns { flex-direction: column; justify-content: flex-end; }
+  #undo { min-height: 64px; padding: 0 16px; background: #ffd54a; }
+  #pad { display: grid; grid-template: repeat(3, 48px) / repeat(3, 48px); gap: 4px; }
+  #pad button { padding: 0; font-size: 1.2rem; }
+  #pad [data-d="0,-1"] { grid-area: 1 / 2; } #pad [data-d="-1,0"] { grid-area: 2 / 1; }
+  #pad [data-d="1,0"] { grid-area: 2 / 3; }  #pad [data-d="0,1"] { grid-area: 3 / 2; }
+  dialog { border: 0; border-radius: 16px; background: #f3ecd9; color: #2a2118; max-width: min(92vw, 420px); padding: 20px; }
+  dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  dialog h2 { margin-bottom: 10px; font-size: 1.3rem; }
+  dialog p { line-height: 1.6; -webkit-user-select: text; user-select: text; }
+  dialog form { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  dialog button { background: #2a2118; color: #f3ecd9; }
+</style>
+</head>
+<body>
+
+<main id="map">
+  <h1>말이 되는 나라</h1>
+  <p class="sub">1장 · 문장의 뼈대</p>
+  <ol id="list"></ol>
+  <label><input type="checkbox" id="optPad"> 십자 버튼으로 조작하기</label>
+</main>
+
+<main id="play" hidden>
+  <header>
+    <button id="back" type="button">◀ 지도</button>
+    <h2 id="title"></h2>
+    <span></span>
+  </header>
+  <p id="tip"></p>
+  <div id="stage"><canvas id="cv" role="img" aria-label="게임 판. 화면을 밀거나 화살표 키로 움직입니다."></canvas></div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <footer>
+    <div id="pad" hidden>
+      <button type="button" data-d="0,-1" aria-label="위로">▲</button>
+      <button type="button" data-d="-1,0" aria-label="왼쪽으로">◀</button>
+      <button type="button" data-d="1,0" aria-label="오른쪽으로">▶</button>
+      <button type="button" data-d="0,1" aria-label="아래로">▼</button>
+    </div>
+    <div id="btns">
+      <button id="restart" type="button">다시 하기</button>
+      <button id="undo" type="button">↩ 되돌리기</button>
+    </div>
+  </footer>
+</main>
+
+<dialog id="clear" aria-labelledby="clearTitle">
+  <h2 id="clearTitle">말이 됩니다!</h2>
+  <p id="learn"></p>
+  <form method="dialog">
+    <button value="map">지도</button>
+    <button value="next" autofocus>다음 판</button>
+  </form>
+</dialog>
+
+<script src="levels.js"></script>
+<script src="game.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const ICON = { 글이: '🐥', 벽: '🧱', 돌: '🪨', 깃발: '🚩', 물: '🌊', 해골: '💀', 용암: '🔥', 얼음: '🧊', 꽃: '🌸' };
+const COLOR = { S: '#2b5fa8', O: '#2e7d4f', V: '#b23a2e', A: '#c9741a', N: '#6a3fa0' };
+
+// 저장: 저장소를 못 쓰는 브라우저에서도 게임은 계속되어야 한다.
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem('malnara.' + key)) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem('malnara.' + key, JSON.stringify(value)); } catch { /* 저장 불가: 무시 */ } },
+};
+
+let levelNo = 0, S = null, history = [], tile = 40, shown = new Map(), ruleCount = 0;
+
+// ── 지도 ──
+function showMap() {
+  const cleared = Math.min(store.get('cleared', 0), LEVELS.length);
+  $('list').replaceChildren(...LEVELS.map((L, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `${i < cleared ? '✔' : i + 1}. ${L.name}`;
+    b.disabled = i > cleared;
+    if (b.disabled) b.setAttribute('aria-label', `${i + 1}. ${L.name} (잠김)`);
+    b.onclick = () => startLevel(i);
+    li.append(b);
+    return li;
+  }));
+  $('play').hidden = true; $('map').hidden = false;
+}
+
+// ── 판 ──
+function startLevel(i) {
+  try { S = loadLevel(LEVELS[i]); }
+  catch (err) { alert('판을 불러오지 못했습니다.\n' + err.message); return; }
+  levelNo = i; history = []; shown = new Map(); ruleCount = 0;
+  $('title').textContent = `${i + 1}. ${LEVELS[i].name}`;
+  $('tip').textContent = LEVELS[i].tip;
+  $('pad').hidden = !$('optPad').checked;
+  $('map').hidden = true; $('play').hidden = false;
+  resize(); refresh();
+}
+
+function resize() {
+  if (!S || $('play').hidden) return;
+  const box = $('stage').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  tile = Math.max(16, Math.floor(Math.min(box.width / S.w, box.height / S.h)));
+  cv.style.width = tile * S.w + 'px'; cv.style.height = tile * S.h + 'px';
+  cv.width = tile * S.w * dpr; cv.height = tile * S.h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  requestAnimationFrame(draw);
+}
+
+function move(dx, dy) {
+  if (!S || $('play').hidden || $('clear').open) return;
+  const next = step(S, dx, dy);
+  if (!next) return;
+  history.push(S); S = next; refresh();
+  if (S.won) {
+    store.set('cleared', Math.max(store.get('cleared', 0), levelNo + 1));
+    $('learn').textContent = LEVELS[levelNo].learn;
+    setTimeout(() => $('clear').showModal(), 350);
+  }
+}
+function undo() { if (history.length && !$('clear').open) { S = history.pop(); refresh(); } }
+// 다시 하기도 되돌릴 수 있게 기록에 남긴다(잘못 눌러도 되돌리기로 복구).
+function restart() { if (S && !$('clear').open) { history.push(S); S = loadLevel(LEVELS[levelNo]); refresh(); } }
+
+function refresh() {
+  const R = parse(S), st = $('status');
+  $('undo').disabled = !history.length;
+  if (!S.won && !hasYou(S)) { st.className = 'warn'; st.textContent = '조종할 대상이 없습니다. 되돌리기를 누르세요.'; }
+  else { st.className = ''; st.textContent = R.sentences.join(' · '); }
+  if (R.sentences.length > ruleCount) navigator.vibrate?.(20);
+  ruleCount = R.sentences.length;
+  requestAnimationFrame(draw);
+}
+
+// ── 그리기 ──
+function draw() {
+  if (!S) return;
+  const R = parse(S), W = tile * S.w, H = tile * S.h;
+  ctx.fillStyle = '#f3ecd9'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#d9cfb4';
+  for (let x = 0; x < S.w; x++) for (let y = 0; y < S.h; y++) ctx.fillRect(x * tile + tile / 2 - 1, y * tile + tile / 2 - 1, 2, 2);
+
+  let moving = false;
+  const order = [...S.ents].sort((a, b) => (a.k === 't') - (b.k === 't') || (a.n === '글이') - (b.n === '글이'));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const e of order) {
+    const p = shown.get(e.id) || { x: e.x, y: e.y };
+    p.x += (e.x - p.x) * 0.4; p.y += (e.y - p.y) * 0.4;
+    if (Math.abs(e.x - p.x) + Math.abs(e.y - p.y) < 0.02) { p.x = e.x; p.y = e.y; } else moving = true;
+    shown.set(e.id, p);
+    const px = p.x * tile, py = p.y * tile;
+    if (e.k === 'o') {
+      ctx.font = `${Math.floor(tile * 0.72)}px sans-serif`;
+      ctx.fillStyle = '#000';
+      ctx.fillText(ICON[e.n] || '?', px + tile / 2, py + tile / 2 + tile * 0.04);
+    } else drawWord(e, px, py, R.active.has(e.id));
+  }
+  if (moving) requestAnimationFrame(draw);
+}
+
+// 낱말 블록. 품사·성분은 색과 함께 테두리 모양으로도 구분한다(주어 실선 · 목적어 점선 · 서술어 굵은 밑줄).
+function drawWord(e, px, py, active) {
+  const m = tile * 0.06, s = tile - 2 * m, color = COLOR[e.role === 'P' ? e.cls : e.role];
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(px + m, py + m, s, s, tile * 0.16); else ctx.rect(px + m, py + m, s, s);
+  ctx.fillStyle = active ? color : '#fffaf0'; ctx.fill();
+  ctx.lineWidth = Math.max(2, tile * 0.05); ctx.strokeStyle = color;
+  ctx.setLineDash(e.role === 'O' ? [tile * 0.12, tile * 0.08] : []); ctx.stroke(); ctx.setLineDash([]);
+  if (e.role === 'P') { ctx.fillStyle = active ? '#fffaf0' : color; ctx.fillRect(px + m * 3, py + tile - m * 3.2, s - m * 4, m * 1.2); }
+  ctx.fillStyle = active ? '#fff' : color;
+  const t = e.text, half = Math.ceil(t.length / 2);
+  const lines = t.length > 3 ? [t.slice(0, half), t.slice(half)] : [t];
+  const size = Math.floor(tile * (t.length <= 2 ? 0.4 : t.length === 3 ? 0.3 : 0.32));
+  ctx.font = `800 ${size}px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  lines.forEach((line, i) => ctx.fillText(line, px + tile / 2, py + tile / 2 + (i - (lines.length - 1) / 2) * size * 1.08 - (e.role === 'P' ? m : 0)));
+}
+
+// ── 조작 ──
+// 누르고 있으면 같은 동작을 되풀이한다(이동·되돌리기 공용).
+let repeatTimer = 0;
+function holdRepeat(action) {
+  stopRepeat(); action();
+  repeatTimer = setTimeout(function again() { action(); repeatTimer = setTimeout(again, 130); }, 320);
+}
+function stopRepeat() { clearTimeout(repeatTimer); repeatTimer = 0; }
+
+// 밀기: 손가락이 한 칸쯤 움직일 때마다 한 칸 이동, 멈춘 채 누르고 있으면 계속 이동.
+let drag = null;
+$('stage').addEventListener('pointerdown', (ev) => { drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY }; });
+$('stage').addEventListener('pointermove', (ev) => {
+  if (!drag || ev.pointerId !== drag.id) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y, need = Math.max(22, tile * 0.6);
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < need) return;
+  const dir = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  drag.x = ev.clientX; drag.y = ev.clientY;
+  holdRepeat(() => move(...dir));
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+  $('stage').addEventListener(type, () => { drag = null; stopRepeat(); });
+}
+
+function holdButton(el, action) {
+  el.addEventListener('pointerdown', (ev) => { ev.preventDefault(); holdRepeat(action); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, stopRepeat);
+  // 키보드·보조 기기는 pointer 이벤트 없이 click만 보낸다.
+  el.addEventListener('click', (ev) => { if (ev.detail === 0) action(); });
+}
+holdButton($('undo'), undo);
+for (const b of $('pad').querySelectorAll('button')) holdButton(b, () => move(...b.dataset.d.split(',').map(Number)));
+
+$('restart').onclick = restart;
+$('back').onclick = showMap;
+$('optPad').checked = store.get('pad', false);
+$('optPad').onchange = () => store.set('pad', $('optPad').checked);
+$('clear').addEventListener('close', () => {
+  if ($('clear').returnValue === 'next' && levelNo + 1 < LEVELS.length) startLevel(levelNo + 1); else showMap();
+});
+
+const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+addEventListener('keydown', (ev) => {
+  if ($('play').hidden || $('clear').open || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (KEYS[key]) { ev.preventDefault(); move(...KEYS[key]); }
+  else if (key === 'z' || key === 'Backspace') { ev.preventDefault(); undo(); }
+  else if (key === 'r') restart();
+});
+addEventListener('resize', resize);
+addEventListener('blur', stopRepeat);
+
+if (typeof LEVELS === 'undefined' || typeof loadLevel === 'undefined') {
+  document.body.textContent = '게임 파일(levels.js, game.js)을 불러오지 못했습니다. 세 파일이 같은 폴더에 있는지 확인해 주세요.';
+} else showMap();
+</script>
+</body>
+</html>
