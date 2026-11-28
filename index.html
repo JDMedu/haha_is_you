@@ -4,27 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffe9c9">
-<title>말이 되는 나라</title>
+<title>감자는 나다!</title>
 <link rel="preload" href="fonts/Gaegu-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* 손글씨 글꼴 '개구'(SIL 오픈 폰트 라이선스, fonts/Gaegu-OFL.txt). 자주 쓰는 한글 2,350자만 담았다. */
+  /* 손글씨 글꼴 '개구'(SIL 오픈 폰트 라이선스, fonts/Gaegu-OFL.txt). 게임에 나오는 글자만 담았다. */
   @font-face { font-family: "Gaegu"; src: url("fonts/Gaegu-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
   :root { --ink: #5b4636; --paper: #fff8ea; --font: "Gaegu", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
+  html { height: 100%; overflow: hidden; }
   body {
-    display: flex; flex-direction: column; height: 100dvh;
+    position: fixed; inset: 0; margin: 0; overflow: hidden;      /* 화면이 끌려 움직이지 않게 고정 */
+    display: flex; flex-direction: column;
     color: var(--ink); font-family: var(--font); font-weight: 700; font-size: 1.15rem;
     background: #ffe9c9 radial-gradient(#fff3dd 18%, transparent 19%) 0 0 / 28px 28px;
     overscroll-behavior: none; word-break: keep-all; -webkit-user-select: none; user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 8px; gap: 8px; }
   [hidden] { display: none !important; }
-  h1, h2, p { margin: 0; font-weight: 700; }
-  h1 { font-size: 2.6rem; text-align: center; }
-  h2 { font-size: 1.5rem; flex: 1; text-align: center; }
+  h1, h2, h3, p { margin: 0; font-weight: 700; }
+  h2 { font-size: 1.35rem; flex: 1; min-width: 0; text-align: center; }
+  header h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button {
     font: inherit; font-size: 1.3rem; color: var(--ink); background: #fff;
     border: 3px solid var(--ink); border-radius: 18px 26px 16px 28px / 26px 16px 28px 18px; box-shadow: 2px 4px 0 var(--ink);
@@ -33,26 +34,37 @@
   button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   button:disabled { opacity: .4; }
   button:focus-visible { outline: 4px solid #ff8fa8; outline-offset: 2px; }
+  .yellow { background: #fff1a8; }
+  .pink { background: #ffd9e0; }
 
-  #map { align-items: center; overflow: auto; }
-  #hero { width: 132px; height: 132px; margin-top: 4vh; }
-  #map .sub { font-size: 1.25rem; background: #fff; border: 3px solid var(--ink); border-radius: 20px 28px 18px 26px / 26px 18px 28px 20px; padding: 2px 18px; }
-  #list { list-style: none; padding: 0; margin: 10px 0; width: 100%; max-width: 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
-  #list button { width: 100%; text-align: left; font-size: 1.2rem; background: #fff; }
-  #list button.done { background: #d9f5d0; }
-  #list button.now { background: #fff1a8; }
+  /* 첫 화면 */
+  #map { align-items: center; justify-content: center; gap: 3vh; }
+  #hero { width: min(52vw, 34vh); height: min(52vw, 34vh); }
+  h1 { font-size: min(3.2rem, 13vw); text-align: center; line-height: 1; }
+  #start { font-size: 1.7rem; min-height: 68px; padding: 0 36px; }
 
+  /* 판 고르기 */
+  #pick { width: min(94vw, 460px); max-height: 86dvh; overflow: auto; overscroll-behavior: contain; }
+  #pick h3 { font-size: 1.35rem; margin: 14px 0 8px; }
+  #pick ol { list-style: none; padding: 0 4px 4px 0; margin: 0; display: grid; gap: 10px; }
+  #pick ol button { width: 100%; text-align: left; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; }
+  #pick ol button.done { background: #d9f5d0; }
+  #pick ol button.now { background: #fff1a8; }
+
+  /* 판 */
   header { display: flex; align-items: center; gap: 8px; }
-  header span { width: 84px; }
-  #tip { text-align: center; font-size: 1.2rem; line-height: 1.15; min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
+  header span { width: 0; }
+  #tip { text-align: center; font-size: 1.15rem; line-height: 1.15; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
+  #fixed { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 5px; font-size: .95rem; line-height: 1.1; align-items: center; }
+  #fixed::before { content: "📌"; font-size: .85rem; }
+  #fixed li { background: #fff; border: 2px solid var(--ink); border-radius: 10px 14px 9px 13px / 13px 9px 14px 10px; padding: 1px 7px; }
   #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   canvas#cv { border: 3px solid var(--ink); border-radius: 22px 14px 20px 12px / 12px 20px 14px 22px; box-shadow: 3px 5px 0 var(--ink); background: var(--paper); }
-  #status { text-align: center; font-size: 1.1rem; line-height: 1.15; min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
+  #status { text-align: center; font-size: 1.05rem; line-height: 1.15; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
   #status.warn { color: #d6453d; font-size: 1.25rem; }
   footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
   #btns { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-  #undo { min-height: 68px; padding: 0 20px; font-size: 1.4rem; background: #fff1a8; }
-  #restart { background: #ffd9e0; }
+  #undo { min-height: 68px; padding: 0 20px; font-size: 1.4rem; }
 
   /* 조이스틱처럼 쓰는 십자 패드: 손가락을 떼지 않고 방향을 바꿀 수 있다. */
   #pad {
@@ -66,32 +78,46 @@
   #pad button.on { background: #bfe3ff; }
   #pad [data-d="0,-1"] { left: 53px; top: 2px; }   #pad [data-d="0,1"] { left: 53px; bottom: 2px; }
   #pad [data-d="-1,0"] { left: 2px; top: 53px; }   #pad [data-d="1,0"] { right: 2px; top: 53px; }
-  #pad::after { content: ""; position: absolute; inset: 62px; border-radius: 50%; background: #ffe9c9; border: 3px solid var(--ink); border-radius: 52% 48% 47% 53% / 48% 52% 50% 50%; }
+  #pad::after { content: ""; position: absolute; inset: 62px; background: #ffe9c9; border: 3px solid var(--ink); border-radius: 52% 48% 47% 53% / 48% 52% 50% 50%; }
 
-  dialog { border: 3px solid var(--ink); border-radius: 26px 16px 24px 14px / 14px 24px 16px 26px; font-weight: 700; background: var(--paper); color: var(--ink); font-family: var(--font); max-width: min(92vw, 420px); padding: 20px; box-shadow: 0 6px 0 var(--ink); }
+  /* O/X 관문 */
+  #qCount { text-align: center; }
+  #qCard {
+    flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 22px 14px 20px 12px / 12px 20px 14px 22px; box-shadow: 3px 5px 0 var(--ink); padding: 18px;
+  }
+  #qText { font-size: 1.45rem; line-height: 1.4; margin: auto 0; -webkit-user-select: text; user-select: text; }
+  #qFeed { font-size: 1.2rem; line-height: 1.35; border-top: 3px dashed var(--ink); padding-top: 10px; }
+  #qFeed.right { color: #2f8a4a; }  #qFeed.wrong { color: #d6453d; }
+  #qBtns { display: flex; gap: 12px; padding: 0 4px 6px 0; }
+  #qBtns button { flex: 1; min-height: 84px; font-size: 2.6rem; }
+  #qO { background: #cfe6ff; }  #qX { background: #ffd0cc; }
+  #qBtns #qNext { font-size: 1.6rem; }
+
+  dialog { border: 3px solid var(--ink); border-radius: 26px 16px 24px 14px / 14px 24px 16px 26px; background: var(--paper); color: var(--ink); font-family: var(--font); font-weight: 700; max-width: min(92vw, 420px); padding: 20px; box-shadow: 0 6px 0 var(--ink); }
   dialog::backdrop { background: rgba(91, 70, 54, .45); }
   dialog h2 { margin-bottom: 10px; font-size: 2rem; }
   dialog p { line-height: 1.4; font-size: 1.3rem; -webkit-user-select: text; user-select: text; }
-  dialog form { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
-  dialog button[value="next"] { background: #fff1a8; }
+  dialog form { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; padding: 0 4px 6px 0; }
 </style>
 </head>
 <body>
 
 <main id="map">
-  <canvas id="hero" width="264" height="264" role="img" aria-label="주인공 햄찌"></canvas>
-  <h1>말이 되는 나라</h1>
-  <p class="sub">1장 · 문장의 뼈대</p>
-  <ol id="list"></ol>
+  <canvas id="hero" width="360" height="360" role="img" aria-label="주인공 감자"></canvas>
+  <h1>감자는 나다!</h1>
+  <button id="start" class="yellow" type="button">시작하기</button>
+  <button id="openPick" type="button">판 고르기</button>
 </main>
 
 <main id="play" hidden>
   <header>
-    <button id="back" type="button">◀ 지도</button>
+    <button class="home" type="button">◀ 처음</button>
     <h2 id="title"></h2>
     <span></span>
   </header>
   <p id="tip"></p>
+  <ul id="fixed" aria-label="고정 규칙"></ul>
   <div id="stage"><canvas id="cv" role="img" aria-label="게임 판. 방향 버튼이나 화살표 키로 움직입니다."></canvas></div>
   <p id="status" role="status" aria-live="polite"></p>
   <footer>
@@ -102,18 +128,43 @@
       <button type="button" data-d="0,1" aria-label="아래로">▼</button>
     </div>
     <div id="btns">
-      <button id="restart" type="button">다시 하기</button>
-      <button id="undo" type="button">↩ 되돌리기</button>
+      <button id="restart" class="pink" type="button">다시 하기</button>
+      <button id="undo" class="yellow" type="button">↩ 되돌리기</button>
     </div>
   </footer>
 </main>
+
+<main id="quiz" hidden>
+  <header>
+    <button class="home" type="button">◀ 처음</button>
+    <h2 id="qTitle"></h2>
+    <span></span>
+  </header>
+  <p id="qCount"></p>
+  <div id="qCard">
+    <p id="qText"></p>
+    <p id="qFeed" role="status" aria-live="polite" hidden></p>
+  </div>
+  <div id="qBtns">
+    <button id="qO" type="button" aria-label="맞는 설명이다">O</button>
+    <button id="qX" type="button" aria-label="틀린 설명이다">X</button>
+    <button id="qNext" class="yellow" type="button" hidden>다음</button>
+  </div>
+</main>
+
+<dialog id="pick" aria-labelledby="pickTitle">
+  <h2 id="pickTitle">판 고르기</h2>
+  <p id="pickInfo"></p>
+  <div id="pickList"></div>
+  <form method="dialog"><button>닫기</button></form>
+</dialog>
 
 <dialog id="clear" aria-labelledby="clearTitle">
   <h2 id="clearTitle">말이 됩니다!</h2>
   <p id="learn"></p>
   <form method="dialog">
-    <button value="map">지도</button>
-    <button value="next" autofocus>다음 판</button>
+    <button value="home">처음</button>
+    <button value="next" class="yellow" autofocus>다음</button>
   </form>
 </dialog>
 
@@ -126,42 +177,73 @@ const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const FLOOR = new Set(['물', '용암']);            // 바닥처럼 깔리는 것(그림자·통통 튀기 없음)
 const CANVAS_FONT = '"Gaegu","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PASS = 4, ASK = 5;                          // 관문: 다섯 문제 가운데 네 개 이상
 
-// 저장: 저장소를 못 쓰는 브라우저에서도 게임은 계속되어야 한다.
+// 판과 관문을 깨는 순서대로 한 줄로 세운다. 장마다 판들 다음에 관문 하나.
+const STAGES = CHAPTERS.flatMap((c, ci) => [
+  ...c.levels.map((def, li) => ({ type: 'level', ch: ci, label: `${ci + 1}-${li + 1} ${def.name}`, def })),
+  { type: 'gate', ch: ci, label: `${ci + 1}장 관문 O/X`, quiz: c.quiz },
+]);
+
+// 저장: 판이나 관문을 깰 때마다 자동으로 저장한다. 저장소를 못 쓰는 브라우저에서도 게임은 계속되어야 한다.
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem('malnara.' + key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem('malnara.' + key, JSON.stringify(value)); } catch { /* 저장 불가: 무시 */ } },
 };
+const cleared = () => Math.max(0, Math.min(Number(store.get('cleared', 0)) || 0, STAGES.length));
+const markCleared = (i) => store.set('cleared', Math.max(cleared(), i + 1));
 
-let levelNo = 0, S = null, history = [], tile = 40, dpr = 1;
+let stageNo = 0, S = null, history = [], tile = 40, dpr = 1;
 let shown = new Map(), active = new Set(), sparks = [], look = 0, paper = null;
 
-// ── 지도 ──
-function showMap() {
-  const cleared = Math.min(store.get('cleared', 0), LEVELS.length);
-  $('list').replaceChildren(...LEVELS.map((L, i) => {
-    const li = document.createElement('li'), b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = `${i < cleared ? '✔' : i + 1}. ${L.name}`;
-    b.className = i < cleared ? 'done' : i === cleared ? 'now' : '';
-    b.disabled = i > cleared;
-    if (b.disabled) b.setAttribute('aria-label', `${i + 1}. ${L.name} (잠김)`);
-    b.onclick = () => startLevel(i);
-    li.append(b);
-    return li;
+function show(id) { for (const m of ['map', 'play', 'quiz']) $(m).hidden = m !== id; }
+
+// ── 첫 화면과 판 고르기 ──
+function showHome() {
+  const n = cleared();
+  $('start').textContent = n === 0 ? '시작하기' : n < STAGES.length ? '이어하기' : '처음부터 다시';
+  show('map');
+}
+$('start').onclick = () => openStage(cleared() < STAGES.length ? cleared() : 0);
+$('openPick').onclick = () => {
+  const n = cleared();
+  $('pickInfo').textContent = `${STAGES.length}개 가운데 ${n}개를 깼습니다. 깨면 자동으로 저장됩니다.`;
+  $('pickList').replaceChildren(...CHAPTERS.flatMap((c, ci) => {
+    const h = document.createElement('h3'), ol = document.createElement('ol');
+    h.textContent = `${ci + 1}장 · ${c.name}`;
+    STAGES.forEach((st, i) => {
+      if (st.ch !== ci) return;
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = (i < n ? '✔ ' : '') + st.label;
+      b.className = i < n ? 'done' : i === n ? 'now' : '';
+      b.disabled = i > n;
+      if (b.disabled) b.setAttribute('aria-label', st.label + ' (잠김)');
+      b.onclick = () => { $('pick').close(); openStage(i); };
+      li.append(b); ol.append(li);
+    });
+    return [h, ol];
   }));
-  $('play').hidden = true; $('map').hidden = false;
+  $('pick').showModal();
+};
+
+function openStage(i) {
+  if (i >= STAGES.length) { showHome(); return; }
+  stageNo = i;
+  if (STAGES[i].type === 'level') startLevel(STAGES[i]); else startQuiz(STAGES[i]);
 }
 
 // ── 판 ──
-function startLevel(i) {
-  try { S = loadLevel(LEVELS[i]); }
-  catch (err) { alert('판을 불러오지 못했습니다.\n' + err.message); return; }
-  levelNo = i; history = []; shown = new Map(); sparks = []; look = 0;
+function startLevel(st) {
+  try { S = loadLevel(st.def); }
+  catch (err) { alert('판을 불러오지 못했습니다.\n' + err.message); showHome(); return; }
+  history = []; shown = new Map(); sparks = []; look = 0;
   active = parse(S).active;
-  $('title').textContent = `${i + 1}. ${LEVELS[i].name}`;
-  $('tip').textContent = LEVELS[i].tip;
-  $('map').hidden = true; $('play').hidden = false;
+  $('title').textContent = st.label;
+  $('tip').textContent = st.def.tip;
+  $('fixed').replaceChildren(...parse(S).fixed.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('fixed').hidden = !S.fixed.length;
+  show('play');
   resize(); refresh();
 }
 
@@ -182,27 +264,25 @@ function burst(x, y, kind, n = 6) {
   }
 }
 
-function setState(next) {
-  const gone = S.ents.filter((e) => !next.ents.some((n) => n.id === e.id));
-  gone.forEach((e) => burst(e.x, e.y, 'puff', 7));
-  S = next; refresh();
-}
 function move(dx, dy) {
   if (!S || $('play').hidden || $('clear').open) return;
   if (dx) look = dx;
   const next = step(S, dx, dy);
   if (!next) return;
-  history.push(S); setState(next);
+  history.push(S);
+  S.ents.filter((e) => !next.ents.some((n) => n.id === e.id)).forEach((e) => burst(e.x, e.y, 'puff', 7));
+  S = next; refresh();
   if (S.won) {
-    store.set('cleared', Math.max(store.get('cleared', 0), levelNo + 1));
-    $('learn').textContent = LEVELS[levelNo].learn;
-    for (const e of S.ents) if (e.k === 'o' && e.n === '깃발') burst(e.x, e.y, 'star', 14);
+    markCleared(stageNo);
+    const R = parse(S);
+    for (const e of S.ents) if (e.k === 'o' && R.props[e.n]?.has('you')) burst(e.x, e.y, 'star', 14);
+    $('learn').textContent = STAGES[stageNo].def.learn;
     setTimeout(() => $('clear').showModal(), 650);
   }
 }
 function undo() { if (history.length && !$('clear').open) { S = history.pop(); refresh(); } }
 // 다시 하기도 되돌릴 수 있게 기록에 남긴다(잘못 눌러도 되돌리기로 복구).
-function restart() { if (S && !$('clear').open) { history.push(S); S = loadLevel(LEVELS[levelNo]); shown = new Map(); refresh(); } }
+function restart() { if (S && !$('clear').open) { history.push(S); S = loadLevel(STAGES[stageNo].def); shown = new Map(); refresh(); } }
 
 function refresh() {
   const R = parse(S), st = $('status');
@@ -230,7 +310,8 @@ let lastTime = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
   const t = ms / 1000, dt = Math.min(0.05, t - lastTime); lastTime = t;
-  if (!S || $('play').hidden) { if (!$('map').hidden) drawHero(t); return; }
+  if (!$('map').hidden) { drawHero(t); return; }
+  if (!S || $('play').hidden) return;
   const R = parse(S), tick = Math.floor(t * 3);          // 1초에 세 번 선이 새로 떨린다
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (paper) ctx.drawImage(paper, 0, 0);
@@ -258,14 +339,13 @@ function frame(ms) {
     if (e.k === 'o') {
       drawArt(ctx, e.n, tile, { t: t + e.id, blink: (ms + e.id * 733) % 3400 < 150, look: you ? look : 0 });
     } else {
-      const on = R.active.has(e.id);
       ctx.save(); ctx.scale(tile, tile); ctx.lineWidth = 0.028; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      drawWordTile(ctx, e, on); ctx.restore();
+      drawWordTile(ctx, e, R.active.has(e.id)); ctx.restore();
       const txt = e.text, half = Math.ceil(txt.length / 2);
       const lines = txt.length > 3 ? [txt.slice(0, half), txt.slice(half)] : [txt];
-      const size = Math.floor(tile * (txt.length <= 2 ? 0.5 : txt.length === 3 ? 0.36 : 0.37));
+      const size = Math.floor(tile * (txt.length <= 2 ? 0.5 : txt.length === 3 ? 0.36 : 0.37) * (e.role === 'J' ? 0.85 : 1));
       ctx.font = `700 ${size}px ${CANVAS_FONT}`; ctx.fillStyle = INK;
-      const cy = tile * 0.5 - (e.role === 'P' ? tile * 0.04 : 0);
+      const cy = tile * 0.5 - (['P', 'C', 'IF'].includes(e.role) ? tile * 0.04 : 0);
       lines.forEach((line, i) => ctx.fillText(line, tile / 2, cy + (i - (lines.length - 1) / 2) * size * 0.92));
     }
     ctx.restore();
@@ -283,11 +363,79 @@ function frame(ms) {
 
 function drawHero(t) {
   const c = $('hero').getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 264, 264);
-  c.translate(12, 12 - Math.abs(Math.sin(t * 2.5)) * 10);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 360, 360);
+  c.translate(10, 14 - Math.abs(Math.sin(t * 2.5)) * 12);
   setPen(Math.floor(t * 3));
-  drawArt(c, '햄찌', 240, { t, blink: (t * 1000) % 3400 < 150, look: 0 });
+  drawArt(c, '감자', 340, { t, blink: (t * 1000) % 3400 < 150, look: 0 });
 }
+
+// ── O/X 관문 ──
+let quiz = null, grammarLoading = null;
+// 문제 은행(grammar.js)은 1MB라서 관문에 처음 들어갈 때에만 불러온다.
+function loadGrammar() {
+  if (typeof GRAMMAR !== 'undefined') return Promise.resolve();
+  return (grammarLoading ||= new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'grammar.js'; s.onload = ok;
+    s.onerror = () => { grammarLoading = null; s.remove(); fail(new Error('문제 파일을 불러오지 못했습니다.')); };
+    document.head.append(s);
+  }));
+}
+function quizMessage(text, nextLabel, onNext) {
+  $('qText').textContent = text; $('qFeed').hidden = true;
+  $('qO').hidden = $('qX').hidden = true;
+  $('qNext').hidden = !nextLabel; $('qNext').textContent = nextLabel || ''; $('qNext').onclick = onNext || null;
+  if (nextLabel) $('qNext').focus();
+}
+async function startQuiz(st) {
+  quiz = null;
+  $('qTitle').textContent = `${st.ch + 1}장 관문`; $('qCount').textContent = `${ASK}문제 가운데 ${PASS}문제를 맞히면 통과`;
+  show('quiz');
+  quizMessage('문제를 불러오는 중…');
+  try { await loadGrammar(); }
+  catch { quizMessage('문제를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', '다시 시도', () => startQuiz(st)); return; }
+  if (STAGES[stageNo] !== st || $('quiz').hidden) return;                    // 불러오는 사이에 다른 화면으로 갔다
+  const pool = GRAMMAR.filter((q) => q && q.o && q.x && st.quiz.some((p) => String(q.id).startsWith(p)));
+  if (pool.length < ASK) { quizMessage('이 단원의 문제가 모자랍니다.', '처음으로', showHome); return; }
+  const items = [];
+  while (items.length < ASK) { const q = pool[Math.floor(Math.random() * pool.length)]; if (!items.includes(q)) items.push(q); }
+  quiz = { st, items, n: 0, right: 0, isO: true };
+  askQuestion();
+}
+function askQuestion() {
+  const q = quiz.items[quiz.n];
+  quiz.isO = Math.random() < 0.5;
+  $('qCount').textContent = `${quiz.n + 1} / ${ASK} · 맞힌 문제 ${quiz.right}개`;
+  $('qText').textContent = quiz.isO ? q.o : q.x;
+  $('qFeed').hidden = true;
+  $('qO').hidden = $('qX').hidden = false; $('qNext').hidden = true;
+  $('qCard').scrollTop = 0;
+}
+function answer(saidO) {
+  if (!quiz || !$('qNext').hidden) return;
+  const q = quiz.items[quiz.n], ok = saidO === quiz.isO, feed = $('qFeed');
+  if (ok) quiz.right++;
+  feed.className = ok ? 'right' : 'wrong';
+  feed.textContent = (ok ? '맞았어요! ' : '아쉬워요. ') + (quiz.isO ? '맞는 설명입니다.' : '틀린 설명입니다. ' + (q.e || ''));
+  feed.hidden = false;
+  $('qO').hidden = $('qX').hidden = true;
+  const last = quiz.n + 1 >= ASK;
+  $('qCount').textContent = `${quiz.n + 1} / ${ASK} · 맞힌 문제 ${quiz.right}개`;
+  $('qNext').hidden = false; $('qNext').textContent = last ? '결과 보기' : '다음 문제'; $('qNext').focus();
+  $('qNext').onclick = () => { quiz.n++; if (last) finishQuiz(); else askQuestion(); };
+}
+function finishQuiz() {
+  const { st, right } = quiz, i = STAGES.indexOf(st);
+  quiz = null;
+  $('qCount').textContent = `${ASK}문제 가운데 ${right}문제를 맞혔습니다.`;
+  if (right < PASS) { quizMessage('아쉽게도 관문이 열리지 않았습니다. 새 문제로 다시 도전해 보세요.', '다시 도전', () => startQuiz(st)); return; }
+  markCleared(i);
+  const end = i + 1 >= STAGES.length;
+  quizMessage(end ? '관문 통과! 지금까지 나온 판을 모두 깼습니다. 다음 장은 준비 중입니다.' : `관문 통과! ${st.ch + 2}장 「${CHAPTERS[st.ch + 1].name}」${batchim(CHAPTERS[st.ch + 1].name) ? '이' : '가'} 열렸습니다.`,
+    end ? '처음으로' : '다음 장으로', () => (end ? showHome() : openStage(i + 1)));
+}
+$('qO').onclick = () => answer(true);
+$('qX').onclick = () => answer(false);
 
 // ── 조작 ──
 // 누르고 있으면 같은 동작을 되풀이한다(이동·되돌리기 공용).
@@ -305,8 +453,7 @@ function aim(ev) {
   const r = pad.getBoundingClientRect();
   const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
   const dir = Math.hypot(dx, dy) < r.width * 0.13 ? '' : Math.abs(dx) > Math.abs(dy) ? `${Math.sign(dx)},0` : `0,${Math.sign(dy)}`;
-  if (dir === padDir) return;
-  setPadDir(dir);
+  if (dir !== padDir) setPadDir(dir);
 }
 function setPadDir(dir) {
   padDir = dir; stopRepeat();
@@ -325,25 +472,25 @@ for (const type of ['pointerup', 'pointercancel', 'pointerleave']) undoBtn.addEv
 undoBtn.addEventListener('click', (ev) => { if (ev.detail === 0) undo(); });
 
 $('restart').onclick = restart;
-$('back').onclick = showMap;
-$('clear').addEventListener('close', () => {
-  if ($('clear').returnValue === 'next' && levelNo + 1 < LEVELS.length) startLevel(levelNo + 1); else showMap();
-});
+for (const b of document.querySelectorAll('.home')) b.onclick = showHome;
+$('clear').addEventListener('close', () => { if ($('clear').returnValue === 'next') openStage(stageNo + 1); else showHome(); });
 
-const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+const KEYS_MOVE = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 addEventListener('keydown', (ev) => {
-  if ($('play').hidden || $('clear').open || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('dialog[open]')) return;
   const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
-  if (KEYS[key]) { ev.preventDefault(); move(...KEYS[key]); }
+  if (!$('quiz').hidden) { if (key === 'o') answer(true); else if (key === 'x') answer(false); return; }
+  if ($('play').hidden) return;
+  if (KEYS_MOVE[key]) { ev.preventDefault(); move(...KEYS_MOVE[key]); }
   else if (key === 'z' || key === 'Backspace') { ev.preventDefault(); undo(); }
   else if (key === 'r') restart();
 });
 addEventListener('resize', resize);
 addEventListener('blur', () => setPadDir(''));
 
-if (typeof LEVELS === 'undefined' || typeof loadLevel === 'undefined' || typeof ART === 'undefined') {
+if (typeof CHAPTERS === 'undefined' || typeof loadLevel === 'undefined' || typeof ART === 'undefined') {
   document.body.textContent = '게임 파일(levels.js, game.js, art.js)을 불러오지 못했습니다. 파일이 모두 같은 폴더에 있는지 확인해 주세요.';
-} else { showMap(); requestAnimationFrame(frame); }
+} else { showHome(); requestAnimationFrame(frame); }
 </script>
 </body>
 </html>

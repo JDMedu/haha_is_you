@@ -73,7 +73,7 @@ if (HERO) HERO.onload = () => {
 };
 
 const ART = {
-  햄찌(ctx, o) {
+  감자(ctx, o) {
     if (HERO && HERO.complete && HERO.naturalWidth) {
       const h = 0.9, w = (h * HERO.naturalWidth) / HERO.naturalHeight, x = 0.5 - w / 2, y = 0.06;
       if (HERO_INK) for (let i = 0; i < 10; i++) {          // 떨리는 연필 외곽선
@@ -144,6 +144,12 @@ const ART = {
     line(ctx, [[0.24, 0.42], [0.42, 0.24]]); line(ctx, [[0.26, 0.62], [0.34, 0.54]]);
     ctx.restore();
   },
+  임금(ctx, o) {
+    sketch(ctx, [[0.5, 0.42], [0.74, 0.5], [0.82, 0.74], [0.7, 0.9], [0.5, 0.93], [0.3, 0.9], [0.18, 0.74], [0.26, 0.5]], '#c9b6f2');
+    oval(ctx, 0.5, 0.5, 0.22, 0.19, '#fff1dc');
+    sketch(ctx, [[0.3, 0.34], [0.28, 0.14], [0.4, 0.24], [0.5, 0.1], [0.6, 0.24], [0.72, 0.14], [0.7, 0.34]], '#ffd84d');
+    eyes(ctx, 0.5, 0.5, 0.08, o.blink, 0.026); cheeks(ctx, 0.5, 0.57, 0.15); smile(ctx, 0.5, 0.55, 0.028);
+  },
   꽃(ctx, o) {
     const sway = Math.sin(o.t * 2) * 0.03;
     for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283 - 1.571 + sway; sketch(ctx, ovalPts(0.5 + Math.cos(a) * 0.2, 0.52 + Math.sin(a) * 0.2, 0.13, 0.13, 7), '#ffc4d6'); }
@@ -153,18 +159,27 @@ const ART = {
 };
 
 // 낱말 블록의 바탕(글자는 호출하는 쪽에서 따로 쓴다). 종이쪽지에 색연필로 칠한 모습.
-// 성분은 색과 함께 테두리 모양으로도 구분한다: 주어 실선 · 목적어 점선 · 서술어 밑줄.
-const WORD_COLOR = { S: '#8cbcff', O: '#8fd9a9', V: '#ff9a8c', A: '#ffc060', N: '#c5adff' };
-const WORD_SHADE = { S: '#6a9fe8', O: '#69bf88', V: '#ee7565', A: '#eda233', N: '#a487ee' };
+// 색과 함께 모양으로도 구분한다: 체언·주어 실선 · 목적어 점선 · 조사 작은 쪽지 · 꾸미는 말 겹테두리
+//   서술어 밑줄(끝맺는 말은 한 줄, 이어 주는 말 "-고/-면"은 끊긴 줄)
+const WORD_COLOR = { S: '#8cbcff', O: '#8fd9a9', V: '#ff9a8c', A: '#ffc060', N: '#c5adff', J: '#ffe27a', M: '#8fded2' };
+const WORD_SHADE = { S: '#6a9fe8', O: '#69bf88', V: '#ee7565', A: '#eda233', N: '#a487ee', J: '#e3bd35', M: '#5cbdae' };
+const wordKind = (e) => ({ S: 'S', N: 'S', O: 'O', J: 'J', ADV: 'M', DET: 'M' })[e.role] || e.cls;
 function drawWordTile(ctx, e, active) {
-  const kind = e.role === 'P' ? e.cls : e.role;
+  const kind = wordKind(e), pred = ['P', 'C', 'IF'].includes(e.role);
+  const m = e.role === 'J' ? 0.15 : 0.07, s = 1 - 2 * m;
   ctx.save();
   if (e.role === 'O') ctx.setLineDash([0.1, 0.07]);
-  box(ctx, 0.07, 0.07, 0.86, 0.86, 0.16, active ? WORD_COLOR[kind] : '#fffdf6');
+  box(ctx, m, m, s, s, 0.16, active ? WORD_COLOR[kind] : '#fffdf6');
   ctx.restore();
   if (active) { ctx.save(); ctx.globalAlpha = 0.45; hatch(ctx, 0.24, 0.2, 0.52, 0.6, WORD_SHADE[kind], 4); ctx.restore(); }
-  else { ctx.save(); ctx.strokeStyle = WORD_COLOR[kind]; ctx.lineWidth = 0.04; trace(ctx, boxPts(0.14, 0.14, 0.72, 0.72, 0.12), SHAKE, true); ctx.stroke(); ctx.restore(); }
-  if (e.role === 'P') { ctx.save(); ctx.lineWidth = 0.04; line(ctx, [[0.26, 0.83], [0.5, 0.84], [0.74, 0.83]]); ctx.restore(); }
+  else { ctx.save(); ctx.strokeStyle = WORD_COLOR[kind]; ctx.lineWidth = 0.04; trace(ctx, boxPts(m + 0.07, m + 0.07, s - 0.14, s - 0.14, 0.12), SHAKE, true); ctx.stroke(); ctx.restore(); }
+  if (kind === 'M') { trace(ctx, boxPts(0.13, 0.13, 0.74, 0.74, 0.12), SHAKE, true); ctx.stroke(); }
+  if (pred) {
+    ctx.save(); ctx.lineWidth = 0.04;
+    if (e.role === 'P') line(ctx, [[0.26, 0.83], [0.5, 0.84], [0.74, 0.83]]);
+    else { line(ctx, [[0.24, 0.83], [0.42, 0.84]]); line(ctx, [[0.58, 0.84], [0.76, 0.83]]); }
+    ctx.restore();
+  }
 }
 
 // 반짝이(문장 성립)
