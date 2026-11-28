@@ -172,7 +172,7 @@
 
 <script src="levels.js?v=4"></script>
 <script src="game.js?v=4"></script>
-<script src="art.js?v=4"></script>
+<script src="art.js?v=5"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -313,7 +313,7 @@ const jitter = (id, tick) => { const v = Math.sin(id * 12.9898 + tick * 78.233) 
 function drawArt(c, name, size, o) {
   c.save(); c.scale(size, size);
   c.lineWidth = 0.028; c.strokeStyle = INK; c.lineJoin = 'round'; c.lineCap = 'round';
-  (ART[name] || ART.돌)(c, o);
+  if (!drawSheet(c, name, o)) (ART[name] || ART.돌)(c, o);
   c.restore();
 }
 
@@ -345,7 +345,7 @@ function frame(ms) {
     if (!floor) { ctx.fillStyle = 'rgba(91,70,54,.14)'; ctx.beginPath(); ctx.ellipse(p.x * tile + tile / 2, p.y * tile + tile * 0.93, tile * (0.3 - hop * 0.4), tile * 0.06, 0, 0, 7); ctx.fill(); }
     ctx.save(); ctx.translate(px + tile / 2, py + tile / 2);
     ctx.rotate(jitter(e.id, 0) * (floor ? 0.03 : 0.09));      // 칸마다 조금씩 삐뚤게 놓인다
-    if (e.k === 'o' && !floor) {                              // 사물은 그림이 바뀔 때마다 살짝 눌렸다 늘어났다 하며 꿈틀거린다
+    if (e.k === 'o' && !floor && !SHEETS[e.n]) {              // 손그림 사물은 그림이 바뀔 때마다 살짝 눌렸다 늘어났다 하며 꿈틀거린다
       const q = jitter(e.id + 7, tick) * 0.08;
       ctx.rotate(jitter(e.id + 3, tick) * 0.05 + (you ? look * Math.sin(Math.min(1, left) * Math.PI) * 0.2 : 0));
       ctx.scale(1 + q, 1 - q);
@@ -353,7 +353,7 @@ function frame(ms) {
     setPen(e.id * 97 + tick);
     ctx.translate(-tile / 2, -tile / 2);
     if (e.k === 'o') {
-      drawArt(ctx, e.n, tile, { t: t + e.id, blink: (ms + e.id * 733) % 3400 < 150, look: you ? look : 0 });
+      drawArt(ctx, e.n, tile, { t: t + e.id, tick: tick + e.id, blink: (ms + e.id * 733) % 3400 < 150, look: you ? look : 0 });
     } else {
       ctx.save(); ctx.scale(tile, tile); ctx.lineWidth = 0.028; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       drawWordTile(ctx, e, R.active.has(e.id)); ctx.restore();

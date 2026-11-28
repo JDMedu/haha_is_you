@@ -61,6 +61,18 @@ function hatch(ctx, x, y, w, h, color, n = 4) {
   ctx.restore();
 }
 
+// 그림 파일로 그리는 사물. 가로로 장면이 이어진 그림이며(장면 수 = 가로 ÷ 세로) 장면을 번갈아 보여 준다.
+// 아직 못 불러왔거나 불러오지 못하면 false를 돌려주어 손그림으로 대신하게 한다.
+const SHEETS = {};
+if (typeof Image !== 'undefined') for (const [name, src] of Object.entries({ 돌: 'img/rock.png' })) SHEETS[name] = Object.assign(new Image(), { src });
+function drawSheet(ctx, name, o) {
+  const im = SHEETS[name];
+  if (!im || !im.complete || !im.naturalWidth) return false;
+  const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)), w = im.naturalWidth / n;
+  ctx.drawImage(im, ((o.tick || 0) % n) * w, 0, w, im.naturalHeight, 0.07, 0.1, 0.86, 0.86);
+  return true;
+}
+
 // 주인공 그림 파일. 아직 못 불러왔거나 불러오지 못하면 아래 손그림으로 대신한다.
 const HERO = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: 'img/hero.png' });
 // 사진인 주인공을 다른 손그림과 어울리게 하려고, 같은 모양을 연필색으로 채운 그림을 만들어 둘레에 깔아 외곽선으로 쓴다.
