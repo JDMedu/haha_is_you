@@ -70,6 +70,7 @@
   #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   canvas#cv { border: 3px solid var(--ink); border-radius: 22px 14px 20px 12px / 12px 20px 14px 22px; box-shadow: 3px 5px 0 var(--ink); background: var(--paper); }
   #status { text-align: center; font-size: 1.05rem; line-height: 1.15; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* 화면에는 안 보이고 읽어 주기만 하는 글 */
   #status.warn { color: #d6453d; font-size: 1.25rem; }
   footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
   #btns { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
@@ -89,6 +90,7 @@
   #pad [data-d="-1,0"] { left: 2px; top: 53px; }   #pad [data-d="1,0"] { right: 2px; top: 53px; }
   #pad [data-d="0,0"] { left: 53px; top: 53px; font-size: 1.05rem; background: #ffe9c9; border: 3px solid var(--ink); border-radius: 52% 48% 47% 53% / 48% 52% 50% 50%; }
   #pad [data-d="0,0"].on { background: #bfe3ff; }
+  #pad [data-d="0,0"] img { height: 46px; pointer-events: none; vertical-align: middle; }
 
   /* O/X 관문 */
   #qCount { text-align: center; }
@@ -133,13 +135,14 @@
   <ul id="fixed" aria-label="고정 규칙"></ul>
   <div id="stage"><canvas id="cv" role="img" aria-label="게임 판. 방향 버튼이나 화살표 키로 움직이고, 가운데 버튼이나 스페이스 키로 기다립니다."></canvas></div>
   <p id="status" role="status" aria-live="polite"></p>
+  <p id="say" class="sr" role="status" aria-live="polite"></p>
   <footer>
     <div id="pad" role="group" aria-label="방향 버튼">
       <button type="button" data-d="0,-1" aria-label="위로">▲</button>
       <button type="button" data-d="-1,0" aria-label="왼쪽으로">◀</button>
       <button type="button" data-d="1,0" aria-label="오른쪽으로">▶</button>
       <button type="button" data-d="0,1" aria-label="아래로">▼</button>
-      <button type="button" data-d="0,0" aria-label="제자리에서 기다리기">쉼</button>
+      <button type="button" data-d="0,0" aria-label="감자가 한마디 하기 (한 차례 쉬기)"><img src="img/hero.png" alt="" draggable="false"></button>
     </div>
     <div id="btns">
       <button id="restart" class="pink" type="button">다시 하기</button>
@@ -198,7 +201,7 @@ const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const FLOOR = new Set(['물', '용암']);            // 바닥처럼 깔리는 것(그림자·통통 튀기 없음)
 const CANVAS_FONT = '"Gaegu","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const PASS = 3, ASK = 5;                          // 관문: 다섯 문제 가운데 세 개 이상
+const PASS = 2, ASK = 3;                          // 관문: 세 문제 가운데 두 개 이상
 
 // 판과 관문을 깨는 순서대로 한 줄로 세운다. 장마다 판들 다음에 관문 하나.
 const STAGES = CHAPTERS.flatMap((c, ci) => [
@@ -296,6 +299,45 @@ function burst(x, y, kind, n = 6) {
     const a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 1.2;
     sparks.push({ x: x + 0.5, y: y + 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, life: 1, kind });
   }
+}
+
+// 감자 버튼을 누르면 감자가 한마디 한다(차례도 한 번 쉰다).
+const LINES = [
+  '나는 감자야.', '말하는 감자지.', '와, 난 감자야.', '일단 누워...', '아무것도 하기 싫다...', '망했다... 어떡하지...',
+  '어쩔 수 없지 뭐!', '학원 가기 싫어... 집에 가고 싶어...', '나 지금 되게 진지해.', '나 화났어! 근데 맛있는 거 주면 풀림.',
+  '힘들어... 안아 줘...', '으앙, 서러워!', '오늘도 고생했어, 토닥토닥.', '돈이 최고야!', '맛있는 거 먹으면 기분 좋아지겠지?',
+  '다이어트는 내일부터...', '칠전팔기 외우기 싫다...', '모의고사 풀기 싫다...', '감자는 나다. 나는 감자다.', '졸려... 5분만...',
+  '조사가 뭐였더라...', '이 판 누가 만들었어...', '되돌리기가 있어서 다행이야.', '튀겨지는 건 싫어.', '나 사실 고구마 아니야.',
+  '오늘 급식 뭐지?', '숙제는 내일의 내가 하겠지.', '벽은 왜 맨날 막는 거야.', '깃발만 보면 달리고 싶어.', '잠깐 쉬었다 가자.',
+  '할 수 있다... 아마도...', '문법은 어렵고 나는 감자고.',
+];
+let talk = null;
+function say() {
+  if (!S || $('play').hidden || $('clear').open) return;
+  let text; do text = LINES[Math.floor(Math.random() * LINES.length)]; while (talk && text === talk.text);
+  talk = { text, until: performance.now() + 2400 };
+  $('say').textContent = text;
+}
+// 감자 머리 위에 말풍선을 그린다.
+function drawTalk(ms) {
+  if (!talk || ms > talk.until) return;
+  const who = S.ents.find((e) => e.k === 'o' && parse(S).props[e.n]?.has('you')), p = who && shown.get(who.id);
+  if (!p) return;
+  const W = tile * S.w, size = Math.max(15, Math.floor(tile * 0.36));
+  ctx.save(); ctx.font = `700 ${size}px ${CANVAS_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lines = ['']; for (const w of talk.text.split(' ')) { const cur = lines[lines.length - 1], next = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(next).width > W * 0.62) lines.push(w); else lines[lines.length - 1] = next; }
+  const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size * 1.2, bh = lines.length * size * 1.15 + size * 0.7;
+  const cx = Math.min(W - bw / 2 - 4, Math.max(bw / 2 + 4, (p.x + 0.5) * tile));
+  const below = p.y * tile - bh - tile * 0.2 < 2, top = below ? (p.y + 1) * tile + tile * 0.2 : p.y * tile - bh - tile * 0.2;   // 맨 윗줄에 있으면 아래쪽에 띄운다
+  ctx.globalAlpha = Math.min(1, (talk.until - ms) / 300);
+  ctx.fillStyle = '#fffdf6'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - bw / 2, top, bw, bh, size * 0.6); else ctx.rect(cx - bw / 2, top, bw, bh);   // 옛 브라우저는 네모 풍선
+  ctx.fill(); ctx.stroke();
+  const tx = (p.x + 0.5) * tile, ty = below ? top : top + bh, dy = below ? -1 : 1;
+  ctx.beginPath(); ctx.moveTo(tx - size * 0.3, ty); ctx.lineTo(tx, ty + dy * tile * 0.16); ctx.lineTo(tx + size * 0.3, ty); ctx.fill(); ctx.stroke();
+  ctx.fillRect(tx - size * 0.3 + 2, ty - dy * 2 - 2, size * 0.6 - 4, 4);   // 꼬리와 풍선 사이의 선을 지운다
+  ctx.fillStyle = INK; lines.forEach((l, i) => ctx.fillText(l, cx, top + size * 0.35 + size * 1.15 * (i + 0.5)));
+  ctx.restore();
 }
 
 function move(dx, dy) {
@@ -412,6 +454,7 @@ function frame(ms) {
     else { ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(s.x * tile, s.y * tile, tile * 0.1 * (1.4 - s.life), 0, 7); ctx.fill(); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
+  drawTalk(ms);
 }
 
 function drawHero(t) {
@@ -531,13 +574,14 @@ function aim(ev) {
 function setPadDir(dir) {
   padDir = dir; stopRepeat();
   for (const b of pad.querySelectorAll('button')) b.classList.toggle('on', b.dataset.d === dir);
-  if (dir) holdRepeat(() => move(...dir.split(',').map(Number)));
+  if (dir === '0,0') { say(); move(0, 0); }            // 감자 버튼: 한마디 하고 한 차례 쉰다(누르고 있어도 한 번만)
+  else if (dir) holdRepeat(() => move(...dir.split(',').map(Number)));
 }
 pad.addEventListener('pointerdown', (ev) => { ev.preventDefault(); pad.setPointerCapture(ev.pointerId); aim(ev); });
 pad.addEventListener('pointermove', (ev) => { if (pad.hasPointerCapture(ev.pointerId)) aim(ev); });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, () => setPadDir(''));
 // 키보드·보조 기기는 버튼에 직접 click을 보낸다.
-for (const b of pad.querySelectorAll('button')) b.addEventListener('click', () => move(...b.dataset.d.split(',').map(Number)));
+for (const b of pad.querySelectorAll('button')) b.addEventListener('click', (ev) => { if (ev.detail !== 0) return; if (b.dataset.d === '0,0') say(); move(...b.dataset.d.split(',').map(Number)); });
 
 const undoBtn = $('undo');
 undoBtn.addEventListener('pointerdown', (ev) => { ev.preventDefault(); holdRepeat(undo); });
