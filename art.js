@@ -64,12 +64,15 @@ function hatch(ctx, x, y, w, h, color, n = 4) {
 // 그림 파일로 그리는 사물. 가로로 장면이 이어진 그림이며(장면 수 = 가로 ÷ 세로) 장면을 번갈아 보여 준다.
 // 아직 못 불러왔거나 불러오지 못하면 false를 돌려주어 손그림으로 대신하게 한다.
 const SHEETS = {};
-if (typeof Image !== 'undefined') for (const [name, src] of Object.entries({ 돌: 'img/rock.png' })) SHEETS[name] = Object.assign(new Image(), { src });
+const SHEET_FILES = { 돌: 'rock', 얼음: 'ice', 꽃: 'flower', 임금: 'king', 벽: 'wall', 물: 'water', 용암: 'lava' };
+const SHEET_FULL = new Set(['벽', '물', '용암']);        // 칸을 가득 채우는 그림(그림자 없음)
+if (typeof Image !== 'undefined') for (const [name, file] of Object.entries(SHEET_FILES)) SHEETS[name] = Object.assign(new Image(), { src: `img/${file}.png` });
 function drawSheet(ctx, name, o) {
   const im = SHEETS[name];
   if (!im || !im.complete || !im.naturalWidth) return false;
   const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)), w = im.naturalWidth / n;
-  ctx.drawImage(im, ((o.tick || 0) % n) * w, 0, w, im.naturalHeight, 0.07, 0.1, 0.86, 0.86);
+  const [x, y, size] = SHEET_FULL.has(name) ? [0.01, 0.01, 0.98] : [0.07, 0.01, 0.86];   // 서 있는 사물은 아래에 그림자 자리를 남긴다
+  ctx.drawImage(im, ((o.tick || 0) % n) * w, 0, w, im.naturalHeight, x, y, size, size);
   return true;
 }
 
