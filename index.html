@@ -86,7 +86,8 @@
   #pad button.on { background: #bfe3ff; }
   #pad [data-d="0,-1"] { left: 53px; top: 2px; }   #pad [data-d="0,1"] { left: 53px; bottom: 2px; }
   #pad [data-d="-1,0"] { left: 2px; top: 53px; }   #pad [data-d="1,0"] { right: 2px; top: 53px; }
-  #pad::after { content: ""; position: absolute; inset: 62px; background: #ffe9c9; border: 3px solid var(--ink); border-radius: 52% 48% 47% 53% / 48% 52% 50% 50%; }
+  #pad [data-d="0,0"] { left: 53px; top: 53px; font-size: 1.05rem; background: #ffe9c9; border: 3px solid var(--ink); border-radius: 52% 48% 47% 53% / 48% 52% 50% 50%; }
+  #pad [data-d="0,0"].on { background: #bfe3ff; }
 
   /* O/X 관문 */
   #qCount { text-align: center; }
@@ -129,7 +130,7 @@
   </header>
   <p id="tip"></p>
   <ul id="fixed" aria-label="고정 규칙"></ul>
-  <div id="stage"><canvas id="cv" role="img" aria-label="게임 판. 방향 버튼이나 화살표 키로 움직입니다."></canvas></div>
+  <div id="stage"><canvas id="cv" role="img" aria-label="게임 판. 방향 버튼이나 화살표 키로 움직이고, 가운데 버튼이나 스페이스 키로 기다립니다."></canvas></div>
   <p id="status" role="status" aria-live="polite"></p>
   <footer>
     <div id="pad" role="group" aria-label="방향 버튼">
@@ -137,6 +138,7 @@
       <button type="button" data-d="-1,0" aria-label="왼쪽으로">◀</button>
       <button type="button" data-d="1,0" aria-label="오른쪽으로">▶</button>
       <button type="button" data-d="0,1" aria-label="아래로">▼</button>
+      <button type="button" data-d="0,0" aria-label="제자리에서 기다리기">쉼</button>
     </div>
     <div id="btns">
       <button id="restart" class="pink" type="button">다시 하기</button>
@@ -186,8 +188,8 @@
   </form>
 </dialog>
 
-<script src="levels.js?v=5"></script>
-<script src="game.js?v=4"></script>
+<script src="levels.js?v=6"></script>
+<script src="game.js?v=5"></script>
 <script src="art.js?v=9"></script>
 <script>
 'use strict';
@@ -208,8 +210,22 @@ const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem('malnara.' + key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem('malnara.' + key, JSON.stringify(value)); } catch { /* 저장 불가: 무시 */ } },
 };
-const cleared = () => Math.max(0, Math.min(Number(store.get('cleared', 0)) || 0, STAGES.length));
-const markCleared = (i) => store.set('cleared', Math.max(cleared(), i + 1));
+// 깬 판은 판 이름으로 하나씩 적어 둔다(판이 중간에 추가되어도 기록이 어긋나지 않게).
+const stageId = (st) => (st.type === 'level' ? st.def.name : `gate${st.ch + 1}`);
+function doneSet() {
+  let list = store.get('done', null);
+  if (!Array.isArray(list)) {                     // 예전 기록("앞에서부터 몇 개")을 옮긴다. 그때는 추가 판이 없었다.
+    const n = Math.max(0, Number(store.get('cleared', 0)) || 0);
+    list = STAGES.filter((s) => !s.def?.extra).slice(0, n).map(stageId);
+    store.set('done', list);
+  }
+  return new Set(list.filter((x) => typeof x === 'string'));
+}
+const isDone = (i) => doneSet().has(stageId(STAGES[i]));
+const isOpen = (i) => i === 0 || isDone(i) || isDone(i - 1);        // 바로 앞 단계를 깨면 열린다
+const markCleared = (i) => store.set('done', [...doneSet().add(stageId(STAGES[i]))]);
+// 이어서 할 단계: 열려 있지만 아직 못 깬 것 가운데 가장 뒤의 것. 다 깼으면 -1.
+const nextStage = () => STAGES.reduce((best, s, i) => (isOpen(i) && !isDone(i) ? i : best), -1);
 
 let stageNo = 0, S = null, history = [], tile = 40, dpr = 1;
 let shown = new Map(), active = new Set(), sparks = [], look = 0, paper = null;
@@ -218,13 +234,12 @@ function show(id) { for (const m of ['map', 'play', 'quiz']) $(m).hidden = m !==
 
 // ── 첫 화면과 판 고르기 ──
 function showHome() {
-  const n = cleared();
-  $('start').textContent = n === 0 ? '시작하기' : n < STAGES.length ? '이어하기' : '처음부터 다시';
+  $('start').textContent = doneSet().size === 0 ? '시작하기' : nextStage() >= 0 ? '이어하기' : '처음부터 다시';
   show('map');
 }
-$('start').onclick = () => openStage(cleared() < STAGES.length ? cleared() : 0);
+$('start').onclick = () => openStage(Math.max(0, nextStage()));
 $('openPick').onclick = () => {
-  const n = cleared();
+  const n = STAGES.filter((s, i) => isDone(i)).length;
   $('pickInfo').textContent = `${STAGES.length}개 가운데 ${n}개를 깼습니다. 깨면 자동으로 저장됩니다.`;
   $('pickList').replaceChildren(...CHAPTERS.flatMap((c, ci) => {
     const h = document.createElement('h3'), ol = document.createElement('ol');
@@ -233,9 +248,9 @@ $('openPick').onclick = () => {
       if (st.ch !== ci) return;
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button';
-      b.textContent = (i < n ? '✔ ' : '') + st.label;
-      b.className = i < n ? 'done' : i === n ? 'now' : '';
-      b.disabled = i > n;
+      b.textContent = (isDone(i) ? '✔ ' : '') + st.label;
+      b.className = isDone(i) ? 'done' : isOpen(i) ? 'now' : '';
+      b.disabled = !isOpen(i);
       if (b.disabled) b.setAttribute('aria-label', st.label + ' (잠김)');
       b.onclick = () => { $('pick').close(); openStage(i); };
       li.append(b); ol.append(li);
@@ -293,6 +308,7 @@ function move(dx, dy) {
   for (const e of next.ents) {
     const was = S.ents.find((p) => p.id === e.id);
     if (!was || (was.x === e.x && was.y === e.y)) continue;
+    const dx = Math.sign(e.x - was.x), dy = Math.sign(e.y - was.y);   // 이 개체가 실제로 간 방향
     for (let i = 0; i < 2; i++) sparks.push({
       x: was.x + 0.5 + dx * 0.15 + (Math.random() - 0.5) * 0.3, y: was.y + 0.8 + dy * 0.15 + (Math.random() - 0.5) * 0.15,
       vx: -dx * (0.5 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.4, vy: -dy * (0.5 + Math.random() * 0.5) - 0.3, life: 0.85, kind: 'dust', g: -0.3,
@@ -507,7 +523,7 @@ let padDir = '';
 function aim(ev) {
   const r = pad.getBoundingClientRect();
   const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
-  const dir = Math.hypot(dx, dy) < r.width * 0.13 ? '' : Math.abs(dx) > Math.abs(dy) ? `${Math.sign(dx)},0` : `0,${Math.sign(dy)}`;
+  const dir = Math.hypot(dx, dy) < r.width * 0.17 ? '0,0' : Math.abs(dx) > Math.abs(dy) ? `${Math.sign(dx)},0` : `0,${Math.sign(dy)}`;
   if (dir !== padDir) setPadDir(dir);
 }
 function setPadDir(dir) {
@@ -538,6 +554,7 @@ addEventListener('keydown', (ev) => {
   if ($('play').hidden) return;
   if (KEYS_MOVE[key]) { ev.preventDefault(); move(...KEYS_MOVE[key]); }
   else if (key === 'z' || key === 'Backspace') { ev.preventDefault(); undo(); }
+  else if (key === ' ') { ev.preventDefault(); move(0, 0); }      // 기다리기
   else if (key === 'r') restart();
 });
 addEventListener('resize', resize);

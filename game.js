@@ -28,8 +28,8 @@ WORDS['안'] = { role: 'ADV' }; WORDS['못'] = { role: 'ADV' }; WORDS['모든'] 
 //   needs: 'obj' 목적어가 꼭 필요(타동사) · 'by' "~에게"가 꼭 필요(피동사)   rel: 두 대상 사이의 일   hon: 주체 높임 -시-
 for (const [t, prop, cls, more] of [
   ['나다', 'you', 'N'], ['승리다', 'win', 'N'],
-  ['막는다', 'stop', 'V'], ['밀린다', 'push', 'V'], ['녹는다', 'melt', 'V'],
-  ['깊다', 'sink', 'A'], ['위험하다', 'defeat', 'A'], ['뜨겁다', 'hot', 'A'],
+  ['막는다', 'stop', 'V'], ['밀린다', 'push', 'V'], ['녹는다', 'melt', 'V'], ['걷는다', 'move', 'V'], ['떨어진다', 'fall', 'V'],
+  ['깊다', 'sink', 'A'], ['위험하다', 'defeat', 'A'], ['뜨겁다', 'hot', 'A'], ['약하다', 'weak', 'A'],
   ['먹는다', 'eat', 'V', { rel: true, needs: 'obj' }], ['먹힌다', 'eat', 'V', { rel: true, needs: 'by' }],
   ['녹인다', 'eat', 'V', { rel: true, needs: 'obj' }],
   ['막으신다', 'stop', 'V', { hon: true }], ['밀리신다', 'push', 'V', { hon: true }],
@@ -42,13 +42,13 @@ const KEYS = {
   p: '깃발이다', q: '꽃이다', d: '돌이다', b: '벽이다', x: '벽을', y: '돌을', z: '해골을', O: '얼음을',
   감: '감자', 벽: '벽', 돌: '돌', 깃: '깃발', 해: '해골', 얼: '얼음', 임: '임금', 것: '것',
   은: '은', 는: '는', 이: '이', 가: '가', 을: '을', 를: '를', 와: '와', 과: '과', 에: '에게', 께: '께서',
-  안: '안', 못: '못', 모: '모든',
+  안: '안', 못: '못', 모: '모든', 걷: '걷는다', 떨: '떨어진다', 약: '약하다',
   P: '먹힌다', N: '녹인다', J: '막으신다', K: '밀리신다', D: '뜨겁고', B: '밀리고', H: '위험하면',
 };
 
 // 판 글자 하나를 개체로 바꾼다. 모르는 글자면 null.
 function makeEntity(ch, x, y, id) {
-  if (NOUNS[ch]) return { id, x, y, k: 'o', n: NOUNS[ch] };
+  if (NOUNS[ch]) return { id, x, y, k: 'o', n: NOUNS[ch], d: [1, 0] };   // d = 바라보는 쪽(처음에는 오른쪽)
   const lower = ch.toLowerCase();
   const text = KEYS[ch] || (ch !== lower && NOUNS[lower] ? NOUNS[lower] + (batchim(NOUNS[lower]) ? '은' : '는') : null);
   return WORDS[text] ? { id, x, y, k: 't', text, ...WORDS[text] } : null;
@@ -73,6 +73,7 @@ function loadLevel(def) {
     if (run.some((t) => !t || t.k !== 't') || readSentence(run, 0)?.end !== run.length) throw new Error(`"${def.name}"의 고정 규칙 '${line}'이 문장이 아닙니다.`);
     return run;
   });
+  for (const e of ents) if (e.k === 'o' && def.face?.[e.n]) e.d = def.face[e.n];   // 판에서 따로 정한 처음 방향
   return { w, h: def.map.length, ents, fixed, won: false };
 }
 
@@ -168,7 +169,10 @@ function parse(S) {
   return R;
 }
 
-// 한 칸 움직인다. 바뀐 것이 있으면 새 상태를, 없으면 null을 돌려준다.
+// 한 차례를 진행한다. (dx, dy)가 (0, 0)이면 제자리에서 기다린다.
+// 차례의 순서는 원작과 같다: ① 내가 움직인다 ② 걷는 것이 한 칸 간다 ③ 떨어지는 것이 떨어진다 ④ 규칙을 다시 읽고 겹친 것들을 처리한다.
+// 겹쳤을 때의 일(빠짐·위험 등)은 차례의 끝에만 따지므로, 한 차례에 두 칸을 가면 가운데 칸은 "지나가기만" 한다.
+// 바뀐 것이 있으면 새 상태를, 없으면 null을 돌려준다.
 function step(S0, dx, dy) {
   if (S0.won) return null;
   const S = cloneState(S0);
@@ -178,33 +182,58 @@ function step(S0, dx, dy) {
   const eats = (a, b) => a.k === 'o' && b.k === 'o' && R.eats.some(([p, q]) => p === a.n && q === b.n);
   // 그냥 들어갈 수 있는 경우: 먹거나 녹일 때, 뜨거운 것이 녹는 것에 닿을 때, 내가 승리에 닿을 때
   const enters = (a, b) => eats(a, b) || (has(a, 'hot') && has(b, 'melt')) || (has(a, 'you') && has(b, 'win'));
+  const inside = (x, y) => x >= 0 && y >= 0 && x < S.w && y < S.h;
+  const dead = new Set();
 
-  const can = (e) => {
-    const x = e.x + dx, y = e.y + dy;
-    if (x < 0 || y < 0 || x >= S.w || y >= S.h) return false;
-    return at(x, y).every((t) => enters(e, t) || (has(t, 'push') ? can(t) : !has(t, 'stop')));
-  };
-  const moved = new Set();
-  const go = (e) => {
-    for (const t of at(e.x + dx, e.y + dy)) if (!enters(e, t) && has(t, 'push')) go(t);
-    e.x += dx; e.y += dy; moved.add(e); changed = true;
+  const can = (e, mx, my) => inside(e.x + mx, e.y + my)
+    && at(e.x + mx, e.y + my).every((t) => enters(e, t) || (has(t, 'push') ? can(t, mx, my) : !has(t, 'stop')));
+  let moved = new Set();
+  const go = (e, mx, my) => {
+    for (const t of at(e.x + mx, e.y + my)) if (!enters(e, t) && has(t, 'push')) go(t, mx, my);
+    e.x += mx; e.y += my; moved.add(e); changed = true;
   };
   // 가는 방향의 맨 앞에 있는 것부터 움직여야 서로 막지 않는다.
-  const yous = S.ents.filter((e) => has(e, 'you')).sort((a, b) => (b.x - a.x) * dx + (b.y - a.y) * dy);
-  for (const e of yous) if (!moved.has(e) && can(e)) go(e);
-  if (!changed) return null;
+  const frontFirst = (list, dirOf) => list.sort((a, b) => { const [mx, my] = dirOf(b); return (b.x - a.x) * mx + (b.y - a.y) * my; });
 
+  // ① 내가 움직인다. 누른 쪽을 바라보게 되고, 약한 것은 못 움직이면 부서진다.
+  if (dx || dy) {
+    for (const e of frontFirst(S.ents.filter((e) => has(e, 'you')), () => [dx, dy])) {
+      e.d = [dx, dy];
+      if (moved.has(e)) continue;
+      if (can(e, dx, dy)) go(e, dx, dy); else if (has(e, 'weak')) dead.add(e);
+    }
+  }
+  // ② 걷는 것은 바라보는 쪽으로 한 칸 간다. 막히면 돌아서서 반대쪽으로 간다.
+  moved = new Set();
+  for (const e of frontFirst(S.ents.filter((e) => has(e, 'move') && !dead.has(e)), (e) => e.d || [1, 0])) {
+    if (moved.has(e)) continue;
+    const [mx, my] = e.d || [1, 0];
+    if (can(e, mx, my)) { go(e, mx, my); continue; }
+    e.d = [-mx, -my]; changed = true;
+    if (can(e, -mx, -my)) go(e, -mx, -my); else if (has(e, 'weak')) dead.add(e);
+  }
+  // ③ 떨어지는 것은 막힐 때까지 아래로 떨어진다(밀지는 못한다).
+  const falls = (e) => inside(e.x, e.y + 1) && at(e.x, e.y + 1).every((t) => enters(e, t) || (!has(t, 'push') && !has(t, 'stop')));
+  for (const e of S.ents.filter((e) => has(e, 'fall') && !dead.has(e)).sort((a, b) => b.y - a.y)) {
+    while (falls(e)) { e.y++; changed = true; }
+  }
+  if (dead.size) changed = true;
+  if (!changed) return null;
+  S.ents = S.ents.filter((e) => !dead.has(e));
+  dead.clear();
+
+  // ④ 규칙을 다시 읽는다.
   R = parse(S);
   for (const [from, to] of R.becomes) for (const e of S.ents) if (e.k === 'o' && e.n === from) e.n = to;
 
   // 같은 칸에 겹친 것들 사이의 일. 앞 단계에서 사라진 것은 뒤 단계에 끼지 않는다.
   const cells = new Map();
   for (const e of S.ents) { const key = e.x + ',' + e.y; cells.set(key, [...(cells.get(key) || []), e]); }
-  const dead = new Set();
   for (const all of cells.values()) {
     if (all.length < 2) continue;
     const alive = () => all.filter((e) => !dead.has(e));
     for (const a of all) for (const b of all) if (eats(a, b)) dead.add(b);
+    alive().filter((e) => has(e, 'weak')).forEach((e) => { if (alive().length > 1) dead.add(e); });   // 약한 것은 무엇과 겹치기만 해도 부서진다
     const things = alive().filter((e) => e.k === 'o');        // 낱말 블록은 물에 빠지지 않고 떠 있다
     if (things.length > 1 && things.some((e) => has(e, 'sink'))) things.forEach((e) => dead.add(e));
     if (alive().some((e) => has(e, 'hot'))) alive().filter((e) => has(e, 'melt')).forEach((e) => dead.add(e));
