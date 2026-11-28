@@ -80,15 +80,17 @@ function step(S0, dx, dy) {
   const has = (e, p) => (e.k === 't' ? p === 'push' : !!R.props[e.n]?.has(p));
   const at = (x, y) => S.ents.filter((e) => e.x === x && e.y === y);
   const eats = (a, b) => a.k === 'o' && b.k === 'o' && R.eats.some(([p, q]) => p === a.n && q === b.n);
+  // 뜨거운 것이 녹는 것에 닿으면 막혀 있어도 녹이며 지나간다. 먹는 것도 마찬가지.
+  const clears = (a, b) => eats(a, b) || (has(a, 'hot') && has(b, 'melt'));
 
   const can = (e) => {
     const x = e.x + dx, y = e.y + dy;
     if (x < 0 || y < 0 || x >= S.w || y >= S.h) return false;
-    return at(x, y).every((t) => eats(e, t) || (has(t, 'push') ? can(t) : !has(t, 'stop')));
+    return at(x, y).every((t) => clears(e, t) || (has(t, 'push') ? can(t) : !has(t, 'stop')));
   };
   const moved = new Set();
   const go = (e) => {
-    for (const t of at(e.x + dx, e.y + dy)) if (!eats(e, t) && has(t, 'push')) go(t);
+    for (const t of at(e.x + dx, e.y + dy)) if (!clears(e, t) && has(t, 'push')) go(t);
     e.x += dx; e.y += dy; moved.add(e); changed = true;
   };
   // 가는 방향의 맨 앞에 있는 것부터 움직여야 서로 막지 않는다.
