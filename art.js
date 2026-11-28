@@ -3,7 +3,7 @@
 // o = { t: 흐른 시간(초), blink: 눈 깜빡임, look: 바라보는 방향(-1·0·1) }
 const INK = '#4f3d33';
 const BLUSH = '#ff9d9d';
-const SHAKE = 0.02;          // 선이 떨리는 정도
+const SHAKE = 0.026;          // 선이 떨리는 정도
 
 let penSeed = 1;
 function setPen(n) { penSeed = (Math.imul(n | 0, 2654435761) >>> 0) || 1; }
