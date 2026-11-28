@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffe9c9">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="감자는 나다">
 <title>감자는 나다!</title>
 <link rel="preload" href="fonts/Gaegu-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -42,6 +47,9 @@
   #hero { width: min(52vw, 34vh); height: min(52vw, 34vh); }
   h1 { font-size: min(3.2rem, 13vw); text-align: center; line-height: 1; }
   #start { font-size: 1.7rem; min-height: 68px; padding: 0 36px; }
+  #btnInstall { font-size: 1.1rem; }
+  #install ol { margin: 0; padding-left: 1.3em; font-size: 1.3rem; line-height: 1.6; }
+  #installNote { margin-top: 12px; font-size: 1.05rem; opacity: .8; }
 
   /* 판 고르기 */
   #pick { width: min(94vw, 460px); max-height: 86dvh; overflow: auto; overscroll-behavior: contain; }
@@ -110,6 +118,7 @@
   <h1>감자는 나다!</h1>
   <button id="start" class="yellow" type="button">시작하기</button>
   <button id="openPick" type="button">판 고르기</button>
+  <button id="btnInstall" type="button">바탕화면에 바로가기 만들기</button>
 </main>
 
 <main id="play" hidden>
@@ -159,6 +168,13 @@
   <p id="pickInfo"></p>
   <div id="pickList"></div>
   <form method="dialog"><button>닫기</button></form>
+</dialog>
+
+<dialog id="install" aria-labelledby="installTitle">
+  <h2 id="installTitle">홈 화면에 추가</h2>
+  <ol id="installSteps"></ol>
+  <p id="installNote"></p>
+  <form method="dialog"><button class="yellow" autofocus>닫기</button></form>
 </dialog>
 
 <dialog id="clear" aria-labelledby="clearTitle">
@@ -453,6 +469,26 @@ function finishQuiz() {
   quizMessage(end ? '관문 통과! 지금까지 나온 판을 모두 깼습니다. 다음 장은 준비 중입니다.' : `관문 통과! ${st.ch + 2}장 「${CHAPTERS[st.ch + 1].name}」${batchim(CHAPTERS[st.ch + 1].name) ? '이' : '가'} 열렸습니다.`,
     end ? '처음으로' : '다음 장으로', () => (end ? showHome() : openStage(i + 1)));
 }
+// ── 바탕화면에 바로가기 만들기 ──
+// 폰이 직접 설치를 물어볼 수 있으면 그 창을 띄우고, 아니면 아이폰과 그 밖의 폰으로 나눠 방법을 알려 준다.
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || location.search.includes('home=1');
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const refreshInstallBtn = () => { $('btnInstall').hidden = isStandalone(); };   // 바로가기로 열었으면 버튼을 숨긴다
+addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installPrompt = ev; });
+addEventListener('appinstalled', () => { installPrompt = null; $('btnInstall').hidden = true; });
+$('btnInstall').onclick = () => {
+  if (installPrompt) { const p = installPrompt; installPrompt = null; p.prompt(); return; }
+  const steps = isIOS()
+    ? ['화면 아래 가운데 공유 버튼(네모에서 화살표가 나오는 모양)을 누른다', '아래로 내려 「홈 화면에 추가」를 누른다', '오른쪽 위 「추가」를 누른다']
+    : ['브라우저 메뉴(⋮ 또는 ☰)를 누른다', '「홈 화면에 추가」 또는 「앱 설치」를 누른다'];
+  $('installSteps').replaceChildren(...steps.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('installNote').textContent = isIOS() ? '아이폰은 홈 화면에서 열면 지금까지의 기록이 이어지지 않고 처음부터 시작합니다.' : '';
+  $('install').showModal();
+};
+refreshInstallBtn();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* 설치만 안 될 뿐 게임은 된다 */ });
+
 $('qO').onclick = () => answer(true);
 $('qX').onclick = () => answer(false);
 
