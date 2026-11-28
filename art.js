@@ -61,9 +61,16 @@ function hatch(ctx, x, y, w, h, color, n = 4) {
   ctx.restore();
 }
 
+// 주인공 그림 파일. 아직 못 불러왔거나 불러오지 못하면 아래 손그림으로 대신한다.
+const HERO = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: 'img/hero.png' });
+
 const ART = {
-  // 주인공: 머리에 붓털이 난 떡 같은 아이
   글이(ctx, o) {
+    if (HERO && HERO.complete && HERO.naturalWidth) {
+      const h = 0.98, w = (h * HERO.naturalWidth) / HERO.naturalHeight;
+      ctx.drawImage(HERO, 0.5 - w / 2, 0.01, w, h);
+      return;
+    }
     const lx = (o.look || 0) * 0.035;
     oval(ctx, 0.37, 0.87, 0.07, 0.04, '#fff1d6'); oval(ctx, 0.63, 0.87, 0.07, 0.04, '#fff1d6');
     sketch(ctx, [[0.5, 0.33], [0.72, 0.38], [0.82, 0.58], [0.74, 0.8], [0.5, 0.87], [0.26, 0.8], [0.18, 0.58], [0.28, 0.38]], '#fff6e2');
