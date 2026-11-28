@@ -63,12 +63,24 @@ function hatch(ctx, x, y, w, h, color, n = 4) {
 
 // 주인공 그림 파일. 아직 못 불러왔거나 불러오지 못하면 아래 손그림으로 대신한다.
 const HERO = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: 'img/hero.png' });
+// 사진인 주인공을 다른 손그림과 어울리게 하려고, 같은 모양을 연필색으로 채운 그림을 만들어 둘레에 깔아 외곽선으로 쓴다.
+let HERO_INK = null;
+if (HERO) HERO.onload = () => {
+  const c = document.createElement('canvas'); c.width = HERO.naturalWidth; c.height = HERO.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(HERO, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = INK; g.fillRect(0, 0, c.width, c.height);
+  HERO_INK = c;
+};
 
 const ART = {
-  글이(ctx, o) {
+  햄찌(ctx, o) {
     if (HERO && HERO.complete && HERO.naturalWidth) {
-      const h = 0.98, w = (h * HERO.naturalWidth) / HERO.naturalHeight;
-      ctx.drawImage(HERO, 0.5 - w / 2, 0.01, w, h);
+      const h = 0.9, w = (h * HERO.naturalWidth) / HERO.naturalHeight, x = 0.5 - w / 2, y = 0.06;
+      if (HERO_INK) for (let i = 0; i < 10; i++) {          // 떨리는 연필 외곽선
+        const a = (i / 10) * 6.283, r = 0.024 + rnd() * 0.014;
+        ctx.drawImage(HERO_INK, x + Math.cos(a) * r, y + Math.sin(a) * r, w, h);
+      }
+      ctx.drawImage(HERO, x, y, w, h);
       return;
     }
     const lx = (o.look || 0) * 0.035;

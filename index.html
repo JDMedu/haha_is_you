@@ -79,7 +79,7 @@
 <body>
 
 <main id="map">
-  <canvas id="hero" width="264" height="264" role="img" aria-label="주인공 글이"></canvas>
+  <canvas id="hero" width="264" height="264" role="img" aria-label="주인공 햄찌"></canvas>
   <h1>말이 되는 나라</h1>
   <p class="sub">1장 · 문장의 뼈대</p>
   <ol id="list"></ol>
@@ -286,7 +286,7 @@ function drawHero(t) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 264, 264);
   c.translate(12, 12 - Math.abs(Math.sin(t * 2.5)) * 10);
   setPen(Math.floor(t * 3));
-  drawArt(c, '글이', 240, { t, blink: (t * 1000) % 3400 < 150, look: 0 });
+  drawArt(c, '햄찌', 240, { t, blink: (t * 1000) % 3400 < 150, look: 0 });
 }
 
 // ── 조작 ──
