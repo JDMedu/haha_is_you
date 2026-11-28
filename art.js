@@ -66,7 +66,7 @@ function hatch(ctx, x, y, w, h, color, n = 4) {
 const SHEETS = {};
 const SHEET_FILES = { 돌: 'rock', 얼음: 'ice', 꽃: 'flower', 임금: 'king', 물: 'water', 용암: 'lava' };
 const SHEET_FULL = new Set(['벽', '물', '용암']);        // 칸을 가득 채우는 그림(그림자 없음)
-if (typeof Image !== 'undefined') for (const [name, file] of Object.entries(SHEET_FILES)) SHEETS[name] = Object.assign(new Image(), { src: `img/${file}.png` });
+if (typeof Image !== 'undefined') for (const [name, file] of Object.entries(SHEET_FILES)) SHEETS[name] = Object.assign(new Image(), { src: `img/${file}.png?v=2` });
 function drawSheet(ctx, name, o) {
   const im = SHEETS[name];
   if (!im || !im.complete || !im.naturalWidth) return false;
