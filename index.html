@@ -131,7 +131,7 @@
   #ending form > :nth-child(5) { animation-delay: 3s; }   #ending form > :nth-child(6) { animation-delay: 4.4s; }
   #ending form > :nth-child(7) { animation-delay: 5.6s; }
   #ending img { height: 130px; }
-  #endCrown { margin-bottom: -26px; position: relative; z-index: 1; animation: none !important; }   /* 왕관은 감자 머리에 겹쳐 놓는다 */
+  #endCrown { margin-bottom: -40px; transform: rotate(-6deg); position: relative; z-index: 1; animation: none !important; }   /* 왕관은 감자 머리에 겹쳐 놓는다 */
   #ending h2 { margin: 0; font-size: 2.6rem; }
   #party h2, #ending h2 { flex: none; }                       /* 제목이 남는 높이를 다 차지하지 않게 */
   #endCount { font-size: 1.2rem; }
@@ -625,12 +625,12 @@ function drawHero(t) {
   const c = $('hero').getContext('2d'), j = (performance.now() - fx.heroJump) / 450;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 360, 360);
   c.translate(10, 34 - Math.abs(Math.sin(t * 2.5)) * 12 - (j < 1 && !calm ? Math.sin(j * Math.PI) * 30 : 0));
-  if (STAGES.every((s, i) => isDone(i))) {                    // 모든 판을 깨면 왕관을 쓴다
-    c.save(); c.translate(170, 22); c.fillStyle = '#ffd23f'; c.strokeStyle = INK; c.lineWidth = 5; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(-52, 30); c.lineTo(-60, -22); c.lineTo(-28, 6); c.lineTo(0, -32); c.lineTo(28, 6); c.lineTo(60, -22); c.lineTo(52, 30); c.closePath(); c.fill(); c.stroke(); c.restore();
-  }
   setPen(Math.floor(t * 5));
   drawArt(c, '감자', 320, { t, blink: (t * 1000) % 3400 < 150, look: 0 });
+  if (STAGES.every((s, i) => isDone(i))) {                    // 모든 판을 깨면 왕관을 쓴다(감자보다 나중에 그려서 머리 위에 얹힌다)
+    c.save(); c.translate(166, 28); c.rotate(-0.1); c.scale(0.85, 0.85); c.fillStyle = '#ffd23f'; c.strokeStyle = INK; c.lineWidth = 5; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-52, 30); c.lineTo(-60, -22); c.lineTo(-28, 6); c.lineTo(0, -32); c.lineTo(28, 6); c.lineTo(60, -22); c.lineTo(52, 30); c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
 }
 
 // ── O/X 관문 ──
