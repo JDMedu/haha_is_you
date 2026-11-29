@@ -245,11 +245,11 @@ function step(S0, dx, dy) {
   moved = new Set();
   for (const s of S.ents.filter((e) => has(e, 'shift'))) {
     const [mx, my] = s.d || [1, 0];
-    for (const e of at(s.x, s.y)) if (e !== s && !has(e, 'shift') && !moved.has(e) && !dead.has(e) && can(e, mx, my)) go(e, mx, my);
+    for (const e of at(s.x, s.y)) if (e !== s && has(e, 'float') === has(s, 'float') && !has(e, 'shift') && !moved.has(e) && !dead.has(e) && can(e, mx, my)) go(e, mx, my);
   }
   // ③ 떨어지는 것은 막힐 때까지 아래로 떨어진다(밀지는 못한다).
   const falls = (e) => inside(e.x, e.y + 1) && at(e.x, e.y + 1).every((t) => enters(e, t) || (!has(t, 'push') && !has(t, 'stop')));
-  for (const e of S.ents.filter((e) => has(e, 'fall') && !dead.has(e)).sort((a, b) => b.y - a.y)) {
+  for (const e of S.ents.filter((e) => has(e, 'fall') && !has(e, 'float') && !dead.has(e)).sort((a, b) => b.y - a.y)) {
     while (falls(e)) { e.y++; changed = true; }
   }
   if (dead.size) changed = true;
