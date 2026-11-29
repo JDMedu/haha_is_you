@@ -213,6 +213,7 @@ function step(S0, dx, dy) {
   let moved = new Set();
   const go = (e, mx, my) => {
     const ox = e.x, oy = e.y;
+    moved.add(e);                                            // 내가 민 것에게 도로 끌려가지 않게 먼저 표시한다
     for (const t of at(ox + mx, oy + my)) {
       if (enters(e, t)) continue;
       if (swaps(e, t)) t.x = ox, t.y = oy;                    // 자리를 바꾼다
